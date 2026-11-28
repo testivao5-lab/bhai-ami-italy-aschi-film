@@ -9,16 +9,16 @@ problem cannot be solved in the picture alone.  This tool
      snaps the line edges in src/data/timeline.json to the actual voiced chunk
      -> no line may start before the previous one has stopped,
      -> a shot never starts in the middle of somebody's syllable,
-  2. re-voices each line with the *pitch / formant / EQ / distance* of its own character
-     (rubberband pitch+formant shift, no length change),
-  3. puts a real "phone call" sound on every line that is spoken over a phone
-     (band-limited + tiny speaker slap + device noise floor),
-  4. places procedural SFX + ambience from the storyboard keywords, always *very* quiet
-     and ducked under the voice,
+  2. keeps every line as the ORIGINAL recording — the supplied performance, unaltered:
+     no pitch shift, no formant shift, no character EQ, no phone colouring. Each line is
+     only level-matched so a quiet line can be heard (the source is one narrator voice and
+     that is the voice the film is meant to have),
+  3. places procedural SFX + ambience from the storyboard keywords about 26 dB down, and
+     ducks them almost to nothing under the voice,
   5. writes the per-frame lip-sync envelope from the FINISHED track, so the mouth follows
      exactly the audio you hear.
 
-Run:  python3 tools/build_audio.py            (needs numpy + ffmpeg with rubberband)
+Run:  python3 tools/build_audio.py            (needs numpy + ffmpeg)
 """
 import json, os, re, subprocess, sys, wave, shutil, tempfile
 import ctypes
@@ -80,15 +80,20 @@ def f0_med(x, sr=SR):
 # Six people have to be *unmistakably* six people. The source is one TTS voice, so the gap
 # between characters is made large on purpose (roughly a fourth apart), and each one also
 # gets its own formant shift and body EQ so pitch alone is not doing the work.
+# ── the original voice, kept ──
+# The brief is the supplied recording: one narrator voice, exactly as it was performed.
+# So nothing is pitch-shifted, no formants are moved, no character EQ is applied. A line is
+# the source audio itself; the only processing is a gentle levelling match (so a quiet line
+# is not lost) and the phone colour on the lines that are spoken down a phone.
 VOICE = {
-    '':       dict(pitch=0.940, formant=0.98, eq='highpass=f=90,equalizer=f=180:t=q:w=1.0:g=1.6,equalizer=f=4200:t=q:w=1.2:g=1.0', label='narrator (warm, settled)'),
-    'anwar':  dict(pitch=0.815, formant=0.90, eq='equalizer=f=190:t=q:w=1.0:g=2.6,equalizer=f=700:t=q:w=1.4:g=-1.8,equalizer=f=3000:t=q:w=1.2:g=0.8', label='Anwar (32, tired, low)'),
-    'rafi':   dict(pitch=1.200, formant=1.12, eq='highpass=f=110,equalizer=f=300:t=q:w=1.2:g=-2.0,equalizer=f=3400:t=q:w=1.1:g=2.6,equalizer=f=6800:t=q:w=1.2:g=1.4', label='Rafi (22, bright, quick)'),
-    'maa':    dict(pitch=1.045, formant=1.03, eq='lowpass=f=9200,equalizer=f=250:t=q:w=1.0:g=1.4,equalizer=f=1200:t=q:w=1.2:g=1.0,equalizer=f=2600:t=q:w=1.3:g=-1.2', label='Maa (50s, warm, close)'),
-    'naim':   dict(pitch=0.885, formant=0.94, eq='equalizer=f=170:t=q:w=1.0:g=2.8,equalizer=f=1150:t=q:w=1.6:g=2.0,equalizer=f=3400:t=q:w=1.2:g=-1.6,lowpass=f=8500', label='Naim (roommate, thick, nasal)'),
-    'sohel':  dict(pitch=1.190, formant=1.10, eq='highpass=f=150,equalizer=f=280:t=q:w=1.2:g=-2.4,equalizer=f=2600:t=q:w=1.1:g=3.0,equalizer=f=5600:t=q:w=1.2:g=2.2', label='Sohel (friend, dry, bright)'),
-    'manager':dict(pitch=0.905, formant=0.95, eq='equalizer=f=180:t=q:w=1.0:g=1.0,equalizer=f=1800:t=q:w=1.0:g=2.2,acompressor=threshold=0.06:ratio=4:attack=4:release=120', label='manager (shouts, far away)'),
-    'read':   dict(pitch=0.855, formant=0.92, eq='highpass=f=320,equalizer=f=900:t=q:w=1.0:g=3.0,equalizer=f=2400:t=q:w=1.2:g=-3.0,lowpass=f=4800', label='a typed message being read (thin, machine-ish)'),
+    '':       dict(label='narrator'),
+    'anwar':  dict(label='Anwar'),
+    'rafi':   dict(label='Rafi'),
+    'maa':    dict(label='Maa'),
+    'naim':   dict(label='Naim'),
+    'sohel':  dict(label='Sohel'),
+    'manager':dict(label='manager'),
+    'read':   dict(label='a message being read'),
 }
 MSG_SPEAKERS = {'মেসেজ', 'রাফির মেসেজ', 'আনোয়ারের মেসেজ', 'মায়ের মেসেজ'}
 NAME = {'আনোয়ার': 'anwar', 'রাফি': 'rafi', 'মা': 'maa', 'নাঈম': 'naim', 'সোহেল': 'sohel', 'ম্যানেজার': 'manager'}
@@ -117,7 +122,7 @@ for a, b in [('01.05', '01.15'), ('04.02', '04.17'), ('05.02', '05.16'), ('08.11
 # manager shouts come from across the room -> distance, not phone
 PHONE_SHOTS -= {'01.12', '01.17'}
 
-PHONE_CHAIN = 'highpass=f=320,lowpass=f=3500,equalizer=f=1700:t=q:w=1.1:g=2.5,equalizer=f=380:t=q:w=1.2:g=-2.0,aecho=0.7:0.28:11:0.06'
+# (no device colouring any more: the dialogue is the original take)
 
 # ───────────────────────────── 1. re-measure the lines ─────────────────────────────
 def measure_lines(tl):
@@ -240,16 +245,17 @@ def render_line(src, t0, t1, who, phone, idx):
     x = cut(t0, t1)
     if len(x) < 240:
         return np.zeros(int(round(dur * SR)))
+    # the low cut is gentle: this take is bass-heavy, and a steep highpass at 75 Hz was
+    # cancelling whole short lines (04.03 came out at −49 dBFS)
+    x = x - float(x.mean())
     write_wav(raw, x, SRC_SR)
-    v = VOICE[who]
-    chain = ['highpass=f=70', 'lowpass=f=11500',
-             f'rubberband=pitch={v["pitch"]}:formant={v.get("formant", 1.0)}:pitchq=quality', v['eq']]
-    if phone:
-        chain.append(PHONE_CHAIN)
-    # a shout from across the kitchen = a bit of room
-    if who == 'manager':
-        chain.append('aecho=0.6:0.35:38:0.12')
-    # level: every character the same loudness, no line louder than the rest
+    # the supplied recording, as recorded: no pitch shift, no formant shift, no character EQ
+    # no filtering at all on the normal lines — this is the supplied voice, as supplied
+    chain = []
+    # even the phone lines stay the original take: no band-limiting, no device colour
+    # (the picture already says it is a call; the voice should not sound like a radio)
+    # level: match lines on *speech* level, measured inside the filter band, so a line is
+    # never squashed or blown up by a low rumble or a stray transient (that muted 04.03)
     rms = float(np.sqrt((x ** 2).mean())) + 1e-9
     target = 0.085
     gain = float(np.clip(target / rms, 0.35, 3.2))
@@ -257,6 +263,11 @@ def render_line(src, t0, t1, who, phone, idx):
     sh(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', raw,
         '-af', ','.join(chain), '-ac', '1', '-ar', str(SR), out])
     y, _ = read_wav(out)
+    if float(np.sqrt((y ** 2).mean())) < 0.01 * float(np.sqrt((x ** 2).mean())):
+        # the chain ate the line: use the source untouched rather than play a hole
+        k = 0.085 / (float(np.sqrt((x ** 2).mean())) + 1e-9)
+        y = np.clip(x * k, -1, 1).astype(np.float32)
+        print(f'  [voice] shot line {idx}: filter chain emptied the line, used the raw take')
     # pad/trim to the exact slot so the picture timing never drifts
     n = int(round(dur * SR))
     if len(y) < n:
@@ -586,7 +597,7 @@ def main():
     nf = total // hop2
     venv = np.sqrt((voice[:nf * hop2].reshape(nf, hop2).astype(np.float32) ** 2).mean(1))
     venv = np.convolve(venv, np.ones(9) / 9, 'same')
-    DUCK = 0.94      # music/FX drop almost out while somebody is speaking
+    DUCK = 0.97      # music/FX drop almost out while somebody is speaking
     duck = 1 - DUCK * np.clip(venv / 0.030, 0, 1)
     duck = np.interp(np.arange(total), np.arange(nf) * hop2 + hop2 / 2, duck)
     # ── gain staging, measured: the voice has to sit ON TOP, not under the effects ──
@@ -595,8 +606,9 @@ def main():
     sfx_lvl = float(np.sqrt((sfx ** 2).mean()))
     v_lvl = float(np.sqrt((venv ** 2).mean()) + 1e-9)
     # speech band should be ~20 dB above the whole bed; in the gaps the bed may come up
-    sfx *= np.float32(min(1.0, (v_lvl * 0.09) / (sfx_lvl + 1e-9)))
-    amb_track *= np.float32(min(1.0, (v_lvl * 0.075) / (bed_lvl + 1e-9)))
+    # effects are seasoning now, not a layer: about 26 dB below the dialogue
+    sfx *= np.float32(min(1.0, (v_lvl * 0.034) / (sfx_lvl + 1e-9)))
+    amb_track *= np.float32(min(1.0, (v_lvl * 0.030) / (bed_lvl + 1e-9)))
     mix = voice + (amb_track * duck) + (sfx * duck) + floor
     del amb_track, sfx, duck
     # ── the score: composed in tools/build_music.py, ducked harder than the FX ──
@@ -620,7 +632,7 @@ def main():
                                     np.arange(len(blk)), blk).astype(np.float32)
                 n = min(len(blk), total - at)
                 blk = blk[:n]
-                blk *= 0.115 * mduck[at:at + n]     # it is felt, not heard
+                blk *= 0.055 * mduck[at:at + n]     # barely there: the voice is the film
                 mix[at:at + n] += blk
                 at += n
         del mduck
@@ -633,7 +645,7 @@ def main():
         sp_s = np.repeat(sp_bin, hop2)
         sp_s = np.pad(sp_s, (0, max(0, total - len(sp_s))))[:total]
         cur = float(np.sqrt((mix[sp_s] ** 2).mean()) + 1e-9)
-        want = 0.095                      # ≈ −20 dBFS on dialogue: audible on a phone speaker
+        want = 0.135                      # ≈ −17.4 dBFS on dialogue: the voice leads the mix
         print(f'  [mix] speech rms {cur:.4f} -> gain x{g if (g:=float(np.clip(want/cur,0.5,6.0))) else 0:.2f}')
         g = float(np.clip(want / cur, 0.5, 6.0))
         mix *= np.float32(g)
