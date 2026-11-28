@@ -64,7 +64,7 @@ export interface CharProps {
   turn?: number; // -1 looks left … 1 looks right (head turn)
   look?: Vec; // gaze offset, -1…1
   hands?: { l?: HandSpec; r?: HandSpec };
-  outfit?: 'default' | 'clean';
+  outfit?: 'default' | 'clean' | 'home';
   child?: boolean;
   glow?: string;
   seed?: number;
@@ -103,7 +103,7 @@ const SPECS: Record<Who, Spec> = {
   rafi: { skin: '#d49c6c', hair: '#1a120d', hairStyle: 'fringe', outfit: 'shirt', top: '#6e7d38', accent: '#566329', sleeve: 0.5, eye: '#2a1a10', headW: 0.92, jaw: 0.86, browThick: 0.78, nose: 0.88, eyeSc: 1.1 },
   maa: { skin: '#bd8458', hair: '#2b2526', hairStyle: 'bun', outfit: 'saree', top: '#8c2f3b', accent: '#d8b05a', sleeve: 0.4, wrinkles: true, grey: true, eye: '#2a1a10', lips: '#8c4a3c' },
   // Naim — heavy full beard, round broad face, grey tee
-  naim: { skin: '#b07a50', hair: '#12100e', hairStyle: 'crop', outfit: 'tshirt', top: '#6c7482', accent: '#565d69', sleeve: 0.34, beard: true, mustache: true, eye: '#2a1a10', headW: 1.11, jaw: 1.12, browThick: 1.35, nose: 1.05 },
+  naim: { skin: '#b07a50', hair: '#12100e', hairStyle: 'crop', outfit: 'tshirt', top: '#c9a63c', accent: '#a98a2c', sleeve: 0.34, beard: true, mustache: true, eye: '#2a1a10', headW: 1.11, jaw: 1.12, browThick: 1.35, nose: 1.05 },
   // Sohel — cheerful round-glasses friend, wavy volume hair, orange shirt
   sohel: { skin: '#d9a373', hair: '#1c140f', hairStyle: 'wavy', outfit: 'shirt', top: '#c9812f', accent: '#97592a', sleeve: 0.45, eye: '#2a1a10', headW: 1.05, jaw: 0.98, glasses: '#1b1b22', eyeSc: 0.94, nose: 0.95 },
   manager: { skin: '#e0ab84', hair: '#1b1612', hairStyle: 'slick', outfit: 'chef', top: '#f2efe9', accent: '#b8352f', sleeve: 0.5, mustache: true, headW: 1.07, eye: '#3b2a1c' },
@@ -235,6 +235,8 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const sp: Spec =
     who === 'anwar' && outfit === 'clean'
       ? { ...base, outfit: 'shirt', top: '#5a8dbb', accent: '#46749c', sleeve: 0.5, bags: false, stubble: 0 }
+      : who === 'anwar' && outfit === 'home'
+      ? { ...base, outfit: 'tshirt', top: '#2c4a7a', accent: '#223a63', sleeve: 0.36 }
       : base;
   const t = f / 30;
   const breath = Math.sin(t * 2.1 + seed);

@@ -60,6 +60,14 @@ const splitPhrases = (t: string): string[] => {
       if (cur) out.push(cur);
     }
   }
+  // never flash a tiny fragment (e.g. "হ।") on its own – glue it to the next phrase
+  for (let i = 0; i < out.length - 1; i++) {
+    if (out[i].length < 9) {
+      out[i + 1] = out[i] + ' ' + out[i + 1];
+      out.splice(i, 1);
+      i--;
+    }
+  }
   return out.flatMap((s) => {
     if (s.length <= 62) return [s];
     const w = s.split(' ');
@@ -78,7 +86,7 @@ timeline.shots.forEach((s) => {
     let t = l.start;
     ph.forEach((p, i) => {
       const d = ((l.end - l.start) * p.length) / total;
-      const end = i === ph.length - 1 ? Math.min(l.end + 0.3, Math.max(l.end, nextStart(l.start) - 0.05), (s.from + s.dur) / 30) : t + d;
+      const end = i === ph.length - 1 ? Math.min(Math.max(l.end + 0.3, t + 1.0), Math.max(l.end, nextStart(l.start) - 0.05), (s.from + s.dur) / 30) : t + d;
       CAPS.push({ from: Math.round(t * 30), to: Math.round(end * 30), text: p, label: s.speaker });
       t += d;
     });

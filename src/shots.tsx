@@ -60,7 +60,8 @@ const kitchenSeg = (actors: ActorSpec[], camera: Cam, extra: Partial<Seg> = {}):
 // bed positions in the Naples flat
 const AX = 1550;
 const NX = 340;
-const flatSeg = (actors: ActorSpec[], camera: Cam, night = false, extra: Partial<Seg> = {}): Seg => ({ set: night ? flatNightSet : flatSet, opt: { night }, actors, cam: camera, ...extra });
+const atHome = (a: ActorSpec): ActorSpec => (a.who === 'anwar' && !a.outfit ? { ...a, outfit: 'home' } : a);
+const flatSeg = (actors: ActorSpec[], camera: Cam, night = false, extra: Partial<Seg> = {}): Seg => ({ set: night ? flatNightSet : flatSet, opt: { night }, actors: actors.map(atHome), cam: camera, ...extra });
 
 // tea stall
 const TR = 640;
@@ -127,7 +128,7 @@ const pipOf = (seg: Seg) => (c: Ctx) => (
 
 // PIP views used in the video-call scene
 const pipRafi = (o: Partial<ActorSpec> = {}): Seg => ({ set: rafiRoomSet, opt: { variant: 'rafi' }, cam: cam(940, 470, 2.0), actors: [{ who: 'rafi', x: 940, y: 450, emo: 'happy', look: 'cam', ...o }] });
-const pipAnwar = (o: Partial<ActorSpec> = {}): Seg => ({ set: flatSet, opt: { night: false }, cam: cam(AX, 470, 2.0), actors: [{ who: 'anwar', x: AX, y: 450, emo: 'tired', look: 'cam', ...o }] });
+const pipAnwar = (o: Partial<ActorSpec> = {}): Seg => ({ set: flatSet, opt: { night: false }, cam: cam(AX, 470, 2.0), actors: [{ who: 'anwar', x: AX, y: 450, emo: 'tired', look: 'cam', outfit: 'home', ...o }] });
 
 const glowBlue = '#8fc4ff';
 const bob = (c: Ctx) => Math.abs(Math.sin(c.f * 0.3)) * 7;

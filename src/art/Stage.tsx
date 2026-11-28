@@ -2,6 +2,7 @@ import React from 'react';
 import { Character, EMO, EmoKey, HandSpec, Who, mixEmo, Emo } from './Character';
 import { clamp, easeInOut, noise, smooth, Vec } from './util';
 import envelope from '../data/envelope.json';
+import speech from '../data/speech.json';
 
 export const W = 1920;
 export const H = 1080;
@@ -26,7 +27,7 @@ export interface ActorSpec {
   emo?: EmoKF;
   speak?: boolean;
   hands?: { l?: HandFn; r?: HandFn };
-  outfit?: 'default' | 'clean';
+  outfit?: 'default' | 'clean' | 'home';
   child?: boolean;
   glow?: string;
   z?: number;
@@ -96,6 +97,14 @@ const resolveEmo = (e: EmoKF | undefined, lf: number, dur: number): Emo => {
   return cur;
 };
 
+/** who is actually talking on the audio track at global frame f (null = narrator / nobody) */
+export const speakerAtFrame = (f: number): Who | null => {
+  for (const l of speech as Array<{ a: number; b: number; who: string }>) {
+    if (f >= l.a - 1 && f <= l.b + 2) return (l.who || null) as Who | null;
+  }
+  return null;
+};
+
 export const envAt = (f: number) => {
   const e = (envelope as number[][])[Math.max(0, Math.min(envelope.length - 1, f))] ?? [0, 50];
   return { open: e[0] / 100, wide: e[1] / 100 };
@@ -160,7 +169,8 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
           const turn = typeof a.turn === 'function' ? a.turn(ctx) : a.turn ?? 0;
           const lookRaw = a.look;
           const look = lookRaw === 'cam' || !lookRaw ? { x: 0, y: 0 } : typeof lookRaw === 'function' ? lookRaw(ctx) : lookRaw;
-          const speaking = a.speak ?? (ctx.speaker !== null && a.who === ctx.speaker);
+          const spkNow = speakerAtFrame(ctx.f);
+          const speaking = a.speak === false ? false : a.speak === true || (spkNow !== null && a.who === spkNow);
           let mouth: { open: number; wide: number; energy?: number; phrase?: number; beat?: number } = { open: 0, wide: 0.4 };
           if (speaking) {
             // lips lead the sound by ~1 frame (anticipation), tiny values gated to a closed mouth
@@ -172,12 +182,30 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
           const res = (h?: HandFn): HandSpec | undefined => (h ? (typeof h === 'function' ? h(ctx) : h) : undefined);
           const hands = a.hands ? { l: res(a.hands.l), r: res(a.hands.r) } : undefined;
           const s = a.s ?? 1;
-          const x = a.x + (a.dx?.(ctx) ?? 0);
-          const y = (a.y ?? 430) + (a.dy?.(ctx) ?? 0);
+          // ── whole-body life: weight shifts, lean-in while talking, emphasis bounce, micro facial drift ──
+          const sw = a.sway ?? 1;
+          const tt = ctx.f / 30;
+          const sd = a.seed ?? i + 1 + a.who.length;
+          const fx = speechFx(ctx.f);
+          const lean = speaking ? fx.energy * 1.1 + fx.beat * 0.9 : 0;
+          const bodyRot = (noise(tt * 0.42 + sd * 3, sd) * 0.9 + Math.sin(tt * 0.9 + sd) * 0.25 + (turn >= 0 ? 1 : -1) * lean * 0.5) * sw;
+          const bodyDx = noise(tt * 0.33 + sd, sd + 5) * 8 * sw;
+          const bodyDy = (Math.sin(tt * 1.7 + sd) * 1.6 - (speaking ? fx.beat * 6 : 0) + (speaking ? fx.energy * 3 : 0)) * sw;
+          const bodyScale = 1 + (speaking ? fx.energy * 0.012 : 0) * sw;
+          const x = a.x + (a.dx?.(ctx) ?? 0) + bodyDx;
+          const y = (a.y ?? 430) + (a.dy?.(ctx) ?? 0) + bodyDy;
+          const emo0 = resolveEmo(a.emo, ctx.lf, ctx.dur);
+          const emoLive: Emo = {
+            ...emo0,
+            browY: emo0.browY + noise(tt * 0.6, sd) * 0.14 * sw,
+            browIn: emo0.browIn + noise(tt * 0.4 + 7, sd) * 0.08 * sw,
+            smile: emo0.smile + noise(tt * 0.5 + 3, sd) * 0.05 * sw,
+            lid: clamp(emo0.lid + noise(tt * 0.3 + 11, sd) * 0.04 * sw),
+          };
           return (
             <g
               key={i}
-              transform={`translate(${x} ${y}) scale(${s})`}
+              transform={`translate(${x} ${y}) rotate(${bodyRot} 0 ${520 * s}) scale(${s * bodyScale})`}
               opacity={a.opacity ?? 1}
               style={a.blur ? { filter: `blur(${a.blur}px)` } : undefined}
               clipPath={a.clip ? `url(#${a.clip})` : undefined}
@@ -186,7 +214,7 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
                 who={a.who}
                 uid={`${uid}-a${i}`}
                 f={ctx.f}
-                emo={resolveEmo(a.emo, ctx.lf, ctx.dur)}
+                emo={emoLive}
                 mouth={mouth}
                 turn={turn}
                 look={look}
@@ -211,13 +239,16 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
   );
 };
 
-export const speakerOf = (name: string): Who | null => {
-  if (name === 'আনোয়ার') return 'anwar';
-  if (name === 'রাফি') return 'rafi';
-  if (name === 'মা') return 'maa';
-  if (name === 'নাঈম') return 'naim';
-  if (name === 'সোহেল') return 'sohel';
-  if (name === 'ম্যানেজার') return 'manager';
+export const speakerOf = (raw: string): Who | null => {
+  // NFC: the timeline writes য় as U+09DF, editors write য+়  – they must compare equal (this bug silenced Anwar's mouth)
+  const name = raw.normalize('NFC');
+  const eq = (a: string) => name === a.normalize('NFC');
+  if (eq('আনোয়ার')) return 'anwar';
+  if (eq('রাফি')) return 'rafi';
+  if (eq('মা')) return 'maa';
+  if (eq('নাঈম')) return 'naim';
+  if (eq('সোহেল')) return 'sohel';
+  if (eq('ম্যানেজার')) return 'manager';
   return null;
 };
 export { clamp };

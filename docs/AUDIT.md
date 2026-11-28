@@ -28,3 +28,20 @@ Sources checked: Script, Audio-first Screenplay & Storyboard, Master Bible, Illu
 ## Audio
 `python3 tools/mix_audio.py` → `public/final_audio.wav` = narration + procedural SFX/ambience.
 Ambience ≈ −43 dBFS RMS, one-shots peak ≈ −26 dBFS, everything ducked ~60 % under the voice, 1 s cross-fades between locations. The render workflow now muxes `final_audio.wav`.
+
+---
+
+# Audit pass 3 (root-cause fixes)
+
+| # | Flaw | Root cause → fix |
+|---|------|------------------|
+| 1 | **Anwar's mouth never moved when he talked**; the other person's mouth (roommate Naim, Rafi in PIP, Maa) seemed to ask *and* answer | `speakerOf()` compared the speaker name with a *different Unicode spelling* of "আনোয়ার" (য + ় vs. য়) – it never matched, so every Anwar line was lip-synced to nobody. Now NFC-normalised. |
+| 2 | Mouth was driven by the **shot's** speaker, so when a cut landed a few frames off, the wrong face talked | New `src/data/speech.json` (who speaks at each frame, from the audio). `Stage.tsx` → `speakerAtFrame(f)`: the mouth that moves is always the person whose voice is on the track; listeners never move their lips. |
+| 3 | Rafi's "কও" (05.04) was a 0-length blip → Anwar's face spoke Rafi's word; Maa's line (04.02) ran 1 s into Anwar's reply; manager line 01.12 / photo narration 07.07→07.08 mis-timed | Line edges re-measured against the voiced chunks of `audio.wav`; neighbouring shots re-cut in the silence between lines (`tools/retime.py`). |
+| 4 | Quiet lines (e.g. Anwar's 02.13) barely opened the mouth because lip-sync used one global gain | Per-line normalised envelope. |
+| 5 | Tiny caption fragments ("হ।") flashed for 2 frames; ultra-short lines were unreadable | Fragments are glued to the next phrase; captions stay ≥ 1 s when the next line allows. |
+| 6 | Anwar (home) and Naim wore the same dark-grey clothes | Anwar at home: navy tee, at work: charcoal apron, in the "photo": blue shirt. Naim: mustard tee + beard. |
+| 7 | Characters stiff between gestures | Whole-body weight shift, speech-driven lean/bounce, micro brow/smile/lid drift on every actor. |
+| 8 | SFX | `tools/mix_audio.py` re-run on the new cut points (ambience ≈ −43 dBFS, one-shots peak ≈ −26 dBFS). |
+
+Note: the supplied audio is a single TTS voice, and a few lines are very short in the recording (e.g. 02.12 "তোর ছোট ভাই?" ≈ 0.3 s). Lip-sync follows what is actually on the track.
