@@ -209,8 +209,8 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
           // The person holding the line gets a touch more light and the listener a touch less.
           const holdsLine = speaking && spkNow !== null;
           const listener = !speaking && spkNow !== null && a.who !== spkNow;
-          const lit = holdsLine ? 1.03 : listener ? 0.975 : 1;
-          const fade = (a.opacity ?? 1) * (listener ? 0.965 : 1);
+          const lit = holdsLine ? 1.035 : listener ? 0.955 : 1;
+          const fade = (a.opacity ?? 1) * (listener ? 0.94 : 1);
           return (
             <g
               key={i}

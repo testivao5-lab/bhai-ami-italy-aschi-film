@@ -65,3 +65,26 @@ Framing fixes found by the new gate:
 - **01.10** the dream two-shot had the listening brother further from camera and framed larger than the talking one → camera re-centred on Rafi, Anwar set back and lit down.
 - **01.17** the manager's head was cropped by the top of frame → camera pulled to a 2.7 end zoom.
 - **06.10** the middle segment was a reverse on Maa while Rafi's line was still playing (a silent face held the axis) → recut over Rafi's shoulder, so the face on screen is the face talking.
+
+---
+
+# Audit pass 10 — the operator's tagged script
+
+New authority: `docs/source/script_tagged.md` (the operator's `[ন্যারেটর] / [রাফি] / …` TTS script).
+
+| Gate | Command | What it proves |
+|------|---------|----------------|
+| Tagged script | `python3 tools/audit_tagged.py` | every spoken sentence of the script is in the film, in the script's order, credited to the tagged person; it also lists the sentences that were never recorded |
+| Face per frame | `node tools/audit_face.mjs` | for **every voiced frame** the person talking is on screen and is the bigger / more central face — a silent listener can no longer hold the lens |
+| Frame geometry | `tools/audit_frame.mjs` | static per-segment version of the same rule (in-frame, no listener bigger, no tiny speaking mouth) |
+
+Findings and fixes:
+
+- **The script and the recording agree, sentence for sentence.** 218 script sentences, 212 in the film; the 6 that are missing are narration/tag lines the recording never contains ("নাঈম কিছুক্ষণ চুপ করে থাকে।", "রাফির ফোনে … ছবিগুলো খোলা।", "রাফি ফোন ধরে।", and the three closing lines of scene 6). Nothing that is spoken is missing and nothing is credited to the wrong person.
+- **The real "wrong person is talking" defect was the lens, not the mouth.** New per-frame gate found 8 shots where the voice played over a face that was not the speaker's or was dominated by the listener:
+  - `01.17` the cut to Anwar landed 0.7 s before the manager finished shouting → cut moved to 0.93; his head was also cropped by the top of frame → camera pulled to 2.7.
+  - `04.10`, `05.05` low "hands in the sink" angles held the speaker's head below the frame for seconds at a time → cameras raised to eye level.
+  - `06.04 / 06.05 / 06.06 / 06.07 / 06.09 / 06.10` two-shots: Rafi's head is drawn narrower than Maa's, so at equal scale the listening mother read as the bigger face → the speaker now gets a real size edge (rafi 1.04, maa 0.90) and the listener lighting was dropped to 0.955 / 0.94 opacity.
+  - `01.10` dream two-shot: same problem between the brothers (anwar 0.90, rafi 1.12).
+  - `03.08 / 07.04 / 07.11 / 08.05` phone-screen lines: the insert used to cut to a silent face while the message was still being read → inserts hold the full read, and `07.11` now ends on Rafi's *reaction* (`speak:false`) instead of a mouth moving under a text.
+- Text messages are exempt by design: the words on the screen are the speaker.
