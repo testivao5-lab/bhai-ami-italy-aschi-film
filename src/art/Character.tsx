@@ -1,5 +1,6 @@
 import React from 'react';
 import { clamp, lerp, noise, rand, shade, smooth, Vec } from './util';
+import { blinkAt, accents, listenerLife, gestureBeat, idleHandJitter, MOUTH_REST, mouthShape, MouthShape } from './motion';
 
 // ───────────────────────────── Types ─────────────────────────────
 export type Who = 'anwar' | 'rafi' | 'maa' | 'naim' | 'sohel' | 'manager';
@@ -94,24 +95,30 @@ interface Spec {
   nose?: number;
   glasses?: string;
   beard?: boolean;
+  lipThick?: number;
+  neck?: number;
+  stubbleCol?: string;
 }
 
 const SPECS: Record<Who, Spec> = {
-  // Anwar — ~32, worn-out dishwasher: heavy brows, bags, stubble, strong jaw, charcoal apron
-  anwar: { skin: '#c68c60', hair: '#14100d', hairStyle: 'short', outfit: 'apron', top: '#2f3138', accent: '#1d1e23', sleeve: 0.34, bags: true, stubble: 0.26, eye: '#2a1a10', headW: 1.03, jaw: 1.06, browThick: 1.3, nose: 1.12, eyeSc: 0.96 },
-  // Rafi — ~22, slim bright-eyed kid brother: narrow face, swept fringe, thin brows, olive panjabi
-  rafi: { skin: '#d49c6c', hair: '#1a120d', hairStyle: 'fringe', outfit: 'shirt', top: '#6e7d38', accent: '#566329', sleeve: 0.5, eye: '#2a1a10', headW: 0.92, jaw: 0.86, browThick: 0.78, nose: 0.88, eyeSc: 1.1 },
-  maa: { skin: '#bd8458', hair: '#2b2526', hairStyle: 'bun', outfit: 'saree', top: '#8c2f3b', accent: '#d8b05a', sleeve: 0.4, wrinkles: true, grey: true, eye: '#2a1a10', lips: '#8c4a3c' },
-  // Naim — heavy full beard, round broad face, grey tee
-  naim: { skin: '#b07a50', hair: '#12100e', hairStyle: 'crop', outfit: 'tshirt', top: '#c9a63c', accent: '#a98a2c', sleeve: 0.34, beard: true, mustache: true, eye: '#2a1a10', headW: 1.11, jaw: 1.12, browThick: 1.35, nose: 1.05 },
-  // Sohel — cheerful round-glasses friend, wavy volume hair, orange shirt
-  sohel: { skin: '#d9a373', hair: '#1c140f', hairStyle: 'wavy', outfit: 'shirt', top: '#c9812f', accent: '#97592a', sleeve: 0.45, eye: '#2a1a10', headW: 1.05, jaw: 0.98, glasses: '#1b1b22', eyeSc: 0.94, nose: 0.95 },
-  manager: { skin: '#e0ab84', hair: '#1b1612', hairStyle: 'slick', outfit: 'chef', top: '#f2efe9', accent: '#b8352f', sleeve: 0.5, mustache: true, headW: 1.07, eye: '#3b2a1c' },
+  // Anwar — 32, worn-out dishwasher. Long face, strong jaw, heavy brow, stubble, eye-bags.
+  anwar: { skin: '#c98d5f', hair: '#14100d', hairStyle: 'short', outfit: 'apron', top: '#2f3138', accent: '#1d1e23', sleeve: 0.34, bags: true, stubble: 0.3, eye: '#2a1a10', headW: 1.0, jaw: 1.1, browThick: 1.35, nose: 1.14, eyeSc: 0.93, lipThick: 1.15 },
+  // Rafi — 22, slim bright-eyed kid brother: narrow chin, swept fringe, thin brows, small nose.
+  rafi: { skin: '#d6a071', hair: '#1a120d', hairStyle: 'fringe', outfit: 'shirt', top: '#6e7d38', accent: '#566329', sleeve: 0.5, eye: '#2a1a10', headW: 0.9, jaw: 0.8, browThick: 0.72, nose: 0.86, eyeSc: 1.12, lipThick: 0.9 },
+  // Maa — 50s, round soft face, grey at the temples, bun, saree.
+  maa: { skin: '#bf8659', hair: '#2b2526', hairStyle: 'bun', outfit: 'saree', top: '#8c2f3b', accent: '#d8b05a', sleeve: 0.4, wrinkles: true, grey: true, eye: '#2a1a10', lips: '#8c4a3c', headW: 0.97, jaw: 0.94, lipThick: 1.05 },
+  // Naim — the roommate: broad heavy face, full beard, thick neck, mustard tee.
+  naim: { skin: '#b27a4e', hair: '#12100e', hairStyle: 'crop', outfit: 'tshirt', top: '#c9a63c', accent: '#a98a2c', sleeve: 0.34, beard: true, mustache: true, eye: '#2a1a10', headW: 1.14, jaw: 1.18, browThick: 1.4, nose: 1.06, eyeSc: 0.9 },
+  // Sohel — cheerful friend: round glasses, wavy volume hair, orange shirt.
+  sohel: { skin: '#dca677', hair: '#1c140f', hairStyle: 'wavy', outfit: 'shirt', top: '#c9812f', accent: '#97592a', sleeve: 0.45, eye: '#2a1a10', headW: 1.04, jaw: 0.95, glasses: '#1b1b22', eyeSc: 0.96, nose: 0.94 },
+  // Manager — older Italian chef: pale, thin moustache, whites.
+  manager: { skin: '#e0ab84', hair: '#2a231d', hairStyle: 'slick', outfit: 'chef', top: '#f2efe9', accent: '#b8352f', sleeve: 0.5, mustache: true, headW: 1.07, jaw: 0.96, wrinkles: true, eye: '#3b2a1c', browThick: 1.15 },
 };
 
 const OUT = '#2b1a14';
 
 // ───────────────────────────── Hands & arms ─────────────────────────────
+
 const Hand: React.FC<{ spec: HandSpec; skin: string; ang: number; side: 1 | -1 }> = ({ spec, skin, ang, side }) => {
   const grip = spec.grip ?? 'rest';
   const dark = shade(skin, -0.25);
@@ -211,25 +218,34 @@ const Arm: React.FC<{ S: Vec; T: Vec; side: 1 | -1; skin: string; sleeve: string
 // ───────────────────────────── Hair ─────────────────────────────
 const hairFront = (style: Spec['hairStyle']) => {
   switch (style) {
+    // Anwar — short, close-cropped at the sides, slight widow's peak
     case 'short':
-      return 'M -100 -12 C -116 -118 -56 -154 2 -154 C 62 -154 114 -118 100 -12 C 98 -46 88 -74 62 -90 C 34 -72 -4 -84 -30 -94 C -58 -84 -84 -66 -100 -12 Z';
+      return 'M -101 -8 C -114 -120 -56 -152 0 -152 C 58 -152 114 -120 101 -8 C 99 -44 90 -74 64 -88 C 36 -74 -6 -88 -34 -96 C -60 -86 -86 -66 -101 -8 Z';
     case 'quiff':
       return 'M -101 -10 C -120 -122 -60 -168 4 -170 C 68 -170 118 -122 101 -10 C 98 -50 90 -80 60 -94 C 40 -80 14 -104 -14 -108 C -46 -100 -80 -72 -101 -10 Z';
+    // Naim — flat crop with a hard hairline
     case 'crop':
-      return 'M -100 -14 C -112 -116 -56 -148 0 -148 C 58 -148 112 -116 100 -14 C 98 -50 86 -72 66 -84 C 30 -78 -30 -80 -66 -84 C -88 -70 -98 -44 -100 -14 Z';
+      return 'M -100 -16 C -110 -112 -56 -144 0 -144 C 58 -144 110 -112 100 -16 C 98 -46 88 -64 70 -70 C 30 -66 -30 -68 -70 -70 C -90 -62 -98 -42 -100 -16 Z';
     case 'slick':
       return 'M -99 -18 C -112 -108 -58 -146 0 -146 C 58 -146 112 -108 99 -18 C 97 -52 88 -74 66 -90 C 30 -100 -30 -100 -66 -90 C -88 -74 -97 -52 -99 -18 Z';
+    // Rafi — a long fringe swept across the forehead (a completely different silhouette)
     case 'fringe':
-      return 'M -105 0 C -128 -124 -62 -174 6 -176 C 76 -176 128 -124 105 0 C 103 -30 98 -54 88 -70 C 64 -58 34 -62 8 -80 C -2 -54 -34 -44 -62 -50 C -84 -44 -98 -26 -105 0 Z';
+      return 'M -107 4 C -130 -126 -62 -180 6 -182 C 78 -182 132 -126 107 4 C 105 -34 100 -58 92 -74 C 74 -40 30 -30 -4 -52 C -26 -14 -62 -2 -88 -6 C -98 -2 -104 0 -107 4 Z';
+    // Sohel — soft wavy volume that breaks the outline on both sides
     case 'wavy':
-      return 'M -110 -4 C -138 -108 -84 -178 -22 -178 C 14 -196 100 -172 110 -4 C 106 -40 96 -66 72 -80 C 52 -64 22 -74 2 -92 C -28 -68 -72 -70 -110 -4 Z';
+      return 'M -112 2 C -142 -104 -88 -184 -22 -182 C 16 -200 104 -176 114 2 C 110 -42 98 -68 74 -82 C 52 -64 22 -76 2 -94 C -28 -70 -74 -72 -112 2 Z';
+    // Maa — hair pulled back tight with a soft centre parting
     case 'bun':
     default:
-      return 'M -100 -6 C -112 -112 -56 -150 0 -150 C 56 -150 112 -112 100 -6 C 96 -40 84 -66 56 -86 C 34 -94 10 -92 0 -90 C -10 -92 -34 -94 -56 -86 C -84 -66 -96 -40 -100 -6 Z';
+      return 'M -100 -6 C -112 -112 -56 -150 0 -150 C 56 -150 112 -112 100 -6 C 96 -42 84 -68 56 -86 C 34 -94 10 -92 0 -88 C -10 -92 -34 -94 -56 -86 C -84 -68 -96 -42 -100 -6 Z';
   }
 };
 
 // ───────────────────────────── Character ─────────────────────────────
+// The face is built in *layers* so it can actually move:
+//   head-base (jaw shape) → face shading → features (brows/eyes/nose/mouth/lips) → hair front
+// The jaw is part of the head path, so opening the mouth also drops the chin — that is
+// what makes a talking face read as talking instead of a sticker with a hole in it.
 export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn = 0, look = { x: 0, y: 0 }, hands, outfit = 'default', child, glow, seed = 1, sway = 1, noArms }) => {
   const base = SPECS[who];
   const sp: Spec =
@@ -243,20 +259,26 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const en = mouth.energy ?? 0;
   const bt = mouth.beat ?? 0;
   const phr = mouth.phrase ?? 0;
-  const speaking = mouth.open > 0.05 || en > 0.14;
+  const shape: MouthShape = mouth.open > 0.03 || (mouth.energy ?? 0) > 0.1 ? mouthShape(mouth.open, mouth.wide, en) : { ...MOUTH_REST, spread: MOUTH_REST.spread + emo.smile * 0.1 };
+  const speaking = shape.jaw > 0.02 || en > 0.14;
   const asleep = emo.lid > 0.9;
-  const nodSpeak = speaking ? bt * 5.5 + en * 3.2 : 0;
-  const nodListen = !speaking && !asleep ? Math.pow(Math.max(0, Math.sin(t * 0.83 + seed * 2.7)), 10) * 5 + Math.pow(Math.max(0, Math.sin(t * 1.37 + seed * 1.3)), 14) * 3 : 0;
-  const bobY = breath * 1.9 + noise(t * 0.8, seed) * 2 * sway + (nodSpeak + nodListen) * sway;
-  const bobX = noise(t * 0.55 + 4, seed) * 4.5 * sway + (speaking ? noise(t * 1.7 + 2, seed) * 3 * en * sway : 0);
-  const headRot = emo.tilt + noise(t * 0.7 + 9, seed) * 2.2 * sway + (speaking ? noise(t * 2.6, seed + 3) * 2.6 * en + (seed % 2 ? 1 : -1) * bt * 2.2 : Math.sin(t * 0.5 + seed) * 0.8 * sway) - turn * 3;
+  const accent = accents(f, (i) => (mouth as any).op ? (mouth as any).op(i) : mouth.open);
+
+  // ── head + torso motion (accented by the words themselves) ──
+  const nodSpeak = speaking ? (bt * 5 + en * 3.4 + accent * 2.6) : 0;
+  const ll = listenerLife(f, seed, asleep ? 0.15 : speaking ? 0.25 : 1);
+  const nodListen = asleep ? 0 : ll.nod;
+  const bobY = breath * 1.8 + noise(t * 0.8, seed) * 1.8 * sway + (nodSpeak + nodListen) * sway;
+  const bobX = noise(t * 0.55 + 4, seed) * 4 * sway + (speaking ? noise(t * 1.7 + 2, seed) * 2.6 * en * sway : 0) + ll.shift * 0.35 * sway;
+  const headRot = emo.tilt + noise(t * 0.7 + 9, seed) * 1.9 * sway
+    + (speaking ? noise(t * 2.6, seed + 3) * 2.2 * en + (seed % 2 ? 1 : -1) * bt * 2.0 : Math.sin(t * 0.5 + seed) * 0.7 * sway)
+    + (speaking ? accent * 1.4 : 0)
+    - turn * 3;
   const slump = emo.slump * 11;
-  // blink — deterministic
-  const period = 96 + ((seed * 37) % 41);
-  const ph = (f + seed * 23) % period;
-  const blinkAmt = ph < 4 ? Math.sin((ph / 4) * Math.PI) : 0;
-  const lid = clamp(Math.max(emo.lid, blinkAmt));
-  // face geometry
+  // ── blink: deterministic, stressed characters blink faster, sometimes twice ──
+  const stress = clamp(emo.lid + Math.max(0, emo.browIn) * 0.35 + (emo.eyeOpen - 1) * 0.4);
+  const lid = clamp(Math.max(emo.lid, blinkAt(f, seed, stress)));
+  // ── face geometry ──
   const hw = (sp.headW ?? 1) * (child ? 0.86 : 1);
   const turnX = turn * 17;
   const eyeSc = (child ? 1.22 : 1) * (sp.eyeSc ?? 1);
@@ -265,24 +287,31 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const ex = 37;
   const ey = -4;
   const sIdx = Math.floor(t * (speaking ? 2.6 : 1.5) + seed * 3.1);
-  const gx = clamp(look.x) * 7.5 + turn * 3 + (rand(sIdx, seed) - 0.5) * 5;
-  const gy = clamp(look.y) * 5 + (rand(sIdx, seed + 9) - 0.5) * 3;
-  // brows
-  const browYe = emo.browY + (speaking ? bt * 0.55 + en * 0.12 : 0);
+  const gx = clamp(look.x + ll.gaze.x) * 7.5 + turn * 3 + (rand(sIdx, seed) - 0.5) * 5;
+  const gy = clamp(look.y + ll.gaze.y) * 5 + (rand(sIdx, seed + 9) - 0.5) * 3;
+  // ── brows ──
+  const browYe = emo.browY + (speaking ? bt * 0.55 + en * 0.12 + accent * 0.2 : 0);
   const browBase = -37 - browYe * 11 - (emo.eyeOpen - 1) * 14;
   const inY = browBase - emo.browIn * 10;
   const outY = browBase + emo.browIn * 4 + 2;
   const browW = (who === 'manager' ? 9 : 7.5) * (sp.browThick ?? 1);
-  // mouth
-  const open = clamp(mouth.open * 0.95 + emo.mouthBase);
-  const wd = clamp(mouth.wide);
-  const w = (open > 0.07 ? 17 + wd * 19 : 25 + wd * 9) + emo.smile * 9 - (open > 0.5 ? 2 : 0);
+
+  // ── mouth (viseme driven) ──
+  const jawK = shape.jaw;                      // 0…1 chin drop
+  const smile = emo.smile;
+  const round = shape.round;
+  const openH = 18 + jawK * 30;
+  const w = (25 + shape.spread * 12 + smile * 9) * (1 - round * 0.42);
   const my = 74;
-  const corner = my - emo.smile * 13 + (emo.smile < 0 ? 0 : 0);
-  const upY = my - 5 - open * 4 + emo.smile * 1.5;
-  const lowY = my + 5 + open * (30 + (1 - wd) * 14);
-  const mouthPath = `M ${-w} ${corner} Q ${-w / 2} ${upY - 1} 0 ${upY} Q ${w / 2} ${upY - 1} ${w} ${corner} Q ${w / 2} ${lowY} 0 ${lowY + 3} Q ${-w / 2} ${lowY} ${-w} ${corner} Z`;
-  const closedPath = `M ${-w} ${corner} Q ${-w / 2} ${my + 3 - emo.smile * 6} 0 ${my + 2 - emo.smile * 4} Q ${w / 2} ${my + 3 - emo.smile * 6} ${w} ${corner}`;
+  const corner = my - smile * 12 - round * 1.5 + jawK * 5;
+  const upY = my - 2 - jawK * 4 - smile * 1.2;
+  const lowY = my + 6 + Math.max(3, openH * jawK) - smile * 2;
+  const talking = jawK > 0.035;
+  const mouthPath = `M ${-w} ${corner} C ${-w * 0.62} ${upY - 3 - round * 2} ${-w * 0.34} ${upY - 4} 0 ${upY - 2 - round * 3} C ${w * 0.34} ${upY - 4} ${w * 0.62} ${upY - 3 - round * 2} ${w} ${corner} C ${w * 0.6} ${lowY + 3} ${w * 0.3} ${lowY + 5} 0 ${lowY + 4} C ${-w * 0.3} ${lowY + 5} ${-w * 0.6} ${lowY + 3} ${-w} ${corner} Z`;
+  const closedPath = `M ${-w} ${corner} Q ${-w / 2} ${my + 3 - smile * 6} 0 ${my + 2 - smile * 4} Q ${w / 2} ${my + 3 - smile * 6} ${w} ${corner}`;
+  const lipT = sp.lipThick ?? 1;
+  const lips = sp.lips ?? '#7a3a33';
+
   const skin = sp.skin;
   const skinD = shade(skin, -0.18);
   const skinL = shade(skin, 0.14);
@@ -295,14 +324,19 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const shr = speaking ? bt * 4 : 0;
   const S_l: Vec = { x: -102, y: shoulderY + 14 + slump * 0.5 - shr };
   const S_r: Vec = { x: 102, y: shoulderY + 14 + slump * 0.5 - shr };
-  const gA = speaking || phr > 0.12 ? clamp(phr * 2.3) : 0;
+  // gestures come in *beats keyed to phrase peaks* (attack → hold → settle), not as a slow drift
   const dom = seed % 2 === 0 ? 1 : -1;
+  const gb = gestureBeat(f, seed, clamp(en * 1.1 + phr * 0.5));
   const gest = (side: 1 | -1): HandSpec => {
-    const a = gA * (side === dom ? 1 : 0.4);
+    const isDom = side === dom;
+    const amp = gb.amp * (isDom ? 1 : 0.5) * (speaking || phr > 0.1 ? 1 : 0.35);
+    const jit = idleHandJitter(f, seed + side * 7, speaking ? 1 : 1.6);
+    const lift = (isDom ? 1 : 0.6) * gb.lift;
     return {
-      x: side * (168 + a * 34) + noise(t * 0.9 + side * 5, seed + 1) * (7 + 22 * a),
-      y: 395 + breath * 3 - a * (150 + bt * 40) + noise(t * 1.3 + side * 3, seed + 2) * (4 + 30 * a),
+      x: side * (166 + amp * 30 + lift * 8) + noise(t * 0.9 + side * 5, seed + 1) * 5 + jit.x,
+      y: 392 + breath * 3 - amp * (118 + bt * 30) - lift * 26 + noise(t * 1.3 + side * 3, seed + 2) * 4 + jit.y,
       grip: 'rest',
+      rot: jit.rot,
     };
   };
   const nearEar = (h: HandSpec) => h.grip === 'phone' && h.y < 220;
@@ -310,8 +344,9 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const hl = wob(hands?.l ?? gest(-1));
   const hr = wob(hands?.r ?? gest(1));
   const torsoSc = child ? 0.82 : 1;
-  const jw = sp.jaw ?? 1;
-  const headPath = `M -92 -12 C -94 -102 -52 -126 0 -126 C 52 -126 94 -102 92 -12 C ${91 * jw} 56 ${56 * jw} 118 0 124 C ${-56 * jw} 118 ${-91 * jw} 56 -92 -12 Z`;
+  const jw = (sp.jaw ?? 1) * (1 + jawK * 0.045);        // the chin widens a touch when the jaw drops
+  const chinDrop = jawK * 13;
+  const headPath = `M -92 -12 C -94 -102 -52 -126 0 -126 C 52 -126 94 -102 92 -12 C ${91 * jw} 40 ${62 * jw} ${104 + chinDrop} ${30 * jw} ${121 + chinDrop} C ${14 * jw} ${127 + chinDrop} ${-14 * jw} ${127 + chinDrop} ${-30 * jw} ${121 + chinDrop} C ${-62 * jw} ${104 + chinDrop} ${-91 * jw} 40 -92 -12 Z`;
 
   return (
     <g>
@@ -325,7 +360,7 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
           <stop offset="1" stopColor="#3a1405" stopOpacity="0.2" />
         </linearGradient>
         <radialGradient id={gradGlow} cx="0.5" cy="0.6" r="0.7">
-          <stop offset="0" stopColor={glow ?? "#fff"} stopOpacity="0.17" />
+          <stop offset="0" stopColor={glow ?? '#fff'} stopOpacity="0.17" />
           <stop offset="1" stopColor={glow ?? '#fff'} stopOpacity="0" />
         </radialGradient>
         <clipPath id={clipMouth}>
@@ -333,16 +368,20 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
         </clipPath>
       </defs>
 
-      {/* ───── body (breathing) ───── */}
-      <g transform={`translate(${bobX * 0.8} ${slump * 0.35 + shr * 0.4}) rotate(${headRot * 0.18} 0 420) scale(${torsoSc} ${(1 + breath * 0.012 + en * 0.004) * torsoSc})`} style={{ transformOrigin: '0px 130px' }}>
+      {/* ───── body (breathing + weight shift) ───── */}
+      <g
+        transform={`translate(${bobX * 0.8 + ll.shift * 0.6} ${slump * 0.35 + shr * 0.4}) rotate(${headRot * 0.18 + ll.shoulder * 0.25} 0 420) scale(${torsoSc} ${(1 + breath * 0.012 + en * 0.004) * torsoSc})`}
+        style={{ transformOrigin: '0px 130px' }}
+      >
         {!noArms && <Arm S={S_l} T={{ x: hl.x, y: hl.y }} side={-1} skin={skin} sleeve={sp.outfit === 'saree' ? '#e9dcc0' : sp.top} sleeveLen={sp.sleeve} hand={hl} />}
         <Torso sp={sp} skin={skin} uid={uid} />
         {!noArms && <Arm S={S_r} T={{ x: hr.x, y: hr.y }} side={1} skin={skin} sleeve={sp.outfit === 'saree' ? '#e9dcc0' : sp.top} sleeveLen={sp.sleeve} hand={hr} />}
       </g>
-      {/* neck */}
+      {/* neck — follows the chin drop so the throat works too */}
       <g transform={`translate(${bobX * 0.4} ${slump * 0.4})`}>
-        <path d="M -42 70 L -44 150 Q 0 176 44 150 L 42 70 Z" fill={skinD} stroke={OUT} strokeWidth={2.5} />
+        <path d={`M -42 70 L -44 ${150 - jawK * 4} Q 0 ${176 - jawK * 3} 44 ${150 - jawK * 4} L 42 70 Z`} fill={skinD} stroke={OUT} strokeWidth={2.5} />
         <path d="M -42 70 L 42 70 L 40 112 Q 0 134 -40 112 Z" fill={shade(skin, -0.32)} opacity={0.55} />
+        {jawK > 0.2 && <ellipse cx={0} cy={112 - jawK * 6} rx={22} ry={9 + jawK * 5} fill={shade(skin, -0.42)} opacity={jawK * 0.5} />}
       </g>
 
       {/* ───── head ───── */}
@@ -363,20 +402,27 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
             <ellipse cx={92 + turnX * 0.3} cy={6} rx={15} ry={26} fill={skin} stroke={OUT} strokeWidth={2.5} />
             <ellipse cx={92 + turnX * 0.3} cy={8} rx={7} ry={14} fill={skinD} opacity={0.5} />
           </g>
-          {/* face */}
+          {/* head base (jaw moves) */}
           <path d={headPath} fill={skin} stroke={OUT} strokeWidth={3} />
           <g clipPath={`url(#${clipHead})`}>
-            <rect x={-100} y={-130} width={200} height={260} fill={`url(#${gradFace})`} />
-            {/* cheek light */}
+            <rect x={-100} y={-130} width={200} height={270} fill={`url(#${gradFace})`} />
+            {/* key light from the upper left, cheek light */}
             <ellipse cx={-48 + turnX * 0.5} cy={34} rx={30} ry={22} fill={skinL} opacity={0.25} />
-            {/* jaw shadow */}
-            <path d="M -92 30 C -80 100 -40 128 0 128 C 40 128 80 100 92 30 C 70 70 40 98 0 98 C -40 98 -70 70 -92 30 Z" fill={skinD} opacity={0.35} />
+            <ellipse cx={34 + turnX * 0.5} cy={-46} rx={26} ry={18} fill={skinL} opacity={0.12} />
+            {/* jaw shadow (follows the chin) */}
+            <path d={`M -92 30 C -80 ${100 + chinDrop * 0.6} -40 ${128 + chinDrop} 0 ${128 + chinDrop} C 40 ${128 + chinDrop} 80 ${100 + chinDrop * 0.6} 92 30 C 70 ${70 + chinDrop * 0.4} 40 ${98 + chinDrop * 0.6} 0 ${98 + chinDrop * 0.6} C -40 ${98 + chinDrop * 0.6} -70 ${70 + chinDrop * 0.4} -92 30 Z`} fill={skinD} opacity={0.35} />
             {sp.stubble ? (
-              <path d="M -90 18 C -84 84 -48 118 0 122 C 48 118 84 84 90 18 C 70 52 44 60 0 60 C -44 60 -70 52 -90 18 Z" fill="#150d09" opacity={sp.stubble * 0.5} />
+              <path d={`M -90 18 C -84 84 -48 ${118 + chinDrop * 0.7} 0 ${122 + chinDrop * 0.7} C 48 ${118 + chinDrop * 0.7} 84 84 90 18 C 70 52 44 60 0 60 C -44 60 -70 52 -90 18 Z`} fill={sp.stubbleCol ?? '#150d09'} opacity={sp.stubble * 0.5} />
             ) : null}
             {glow && <ellipse cx={0} cy={30} rx={110} ry={110} fill={`url(#${gradGlow})`} />}
-            {/* forehead shadow from hair */}
             <rect x={-100} y={-100} width={200} height={50} fill="#000" opacity={0.08} />
+            {/* nasolabial folds when the mouth is working or the face is sad */}
+            {(Math.abs(smile) > 0.3 || jawK > 0.25) && (
+              <>
+                <path d={`M ${-w - 12} ${my - 16} Q ${-w - 20} ${my + 4} ${-w - 10} ${my + 12}`} stroke={skinD} strokeWidth={2.2} fill="none" opacity={0.35 + jawK * 0.2} />
+                <path d={`M ${w + 12} ${my - 16} Q ${w + 20} ${my + 4} ${w + 10} ${my + 12}`} stroke={skinD} strokeWidth={2.2} fill="none" opacity={0.35 + jawK * 0.2} />
+              </>
+            )}
           </g>
 
           {/* features, shifted by head-turn */}
@@ -403,11 +449,15 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
                     <circle cx={cx + gx} cy={ey + gy} r={10.5 * eyeSc} fill={sp.eye ?? '#2a1a10'} />
                     <circle cx={cx + gx} cy={ey + gy} r={5.2 * eyeSc} fill="#07050a" />
                     <circle cx={cx + gx - 3.5} cy={ey + gy - 4} r={2.8} fill="#fff" opacity={0.95} />
+                    {/* wet, glassy highlight when the character is about to cry */}
+                    {emo.tear > 0.2 && <circle cx={cx + gx + 4} cy={ey + gy + 4} r={2.2} fill="#cfe9ff" opacity={emo.tear * 0.8} />}
                     {/* eyelid */}
                     <rect x={cx - eyeRx - 3} y={ey - eyeRy - 4} width={eyeRx * 2 + 6} height={4 + eyeRy * 2 * lid} fill={skin} />
                     <path d={`M ${cx - eyeRx - 3} ${ey - eyeRy + eyeRy * 2 * lid} L ${cx + eyeRx + 3} ${ey - eyeRy + eyeRy * 2 * lid}`} stroke={OUT} strokeWidth={3} />
                   </g>
                   <path d={`M ${cx - eyeRx} ${ey} Q ${cx} ${ey - eyeRy * 2 * (1 - lid * 0.55) + (lid > 0.9 ? eyeRy * 1.4 : 0)} ${cx + eyeRx} ${ey}`} stroke={OUT} strokeWidth={3.4} fill="none" strokeLinecap="round" />
+                  {/* lash line — reads at any zoom */}
+                  <path d={`M ${cx - eyeRx - 1} ${ey - eyeRy * 0.55} Q ${cx} ${ey - eyeRy * 1.25} ${cx + eyeRx + 1} ${ey - eyeRy * 0.55}`} stroke={OUT} strokeWidth={2.4} fill="none" opacity={0.55} strokeLinecap="round" />
                   {sp.bags && <path d={`M ${cx - 17} ${ey + 20} Q ${cx} ${ey + 28} ${cx + 17} ${ey + 20}`} stroke={skinD} strokeWidth={3.5} fill="none" opacity={0.8} strokeLinecap="round" />}
                   {sp.wrinkles && <path d={`M ${cx - 20} ${ey + 22} Q ${cx} ${ey + 27} ${cx + 20} ${ey + 21}`} stroke={skinD} strokeWidth={2} fill="none" opacity={0.7} />}
                   {emo.tear > 0.05 && (
@@ -441,10 +491,10 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
             <path d={`M ${ex + 22} ${outY} Q ${ex} ${(inY + outY) / 2 - 6} ${ex - 21} ${inY}`} stroke={sp.hair} strokeWidth={browW} strokeLinecap="round" fill="none" />
             {/* nose */}
             <g transform={`translate(0 20) scale(${sp.nose ?? 1}) translate(0 -20)`}>
-            <path d={`M ${turn * 4} -2 C ${-4 + turn * 4} 22 -15 32 -10 38 C -5 44 5 44 10 38 C 14 32 4 22 ${5 + turn * 4} -2`} stroke={skinD} strokeWidth={3.2} fill="none" strokeLinecap="round" />
-            <ellipse cx={-6 + turn * 3} cy={39} rx={3} ry={2} fill="#3a1e12" opacity={0.5} />
-            <ellipse cx={6 + turn * 3} cy={39} rx={3} ry={2} fill="#3a1e12" opacity={0.5} />
-            <ellipse cx={-3 + turn * 3} cy={24} rx={4} ry={9} fill={skinL} opacity={0.35} />
+              <path d={`M ${turn * 4} -2 C ${-4 + turn * 4} 22 -15 32 -10 38 C -5 44 5 44 10 38 C 14 32 4 22 ${5 + turn * 4} -2`} stroke={skinD} strokeWidth={3.2} fill="none" strokeLinecap="round" />
+              <ellipse cx={-6 + turn * 3} cy={39} rx={3} ry={2} fill="#3a1e12" opacity={0.5} />
+              <ellipse cx={6 + turn * 3} cy={39} rx={3} ry={2} fill="#3a1e12" opacity={0.5} />
+              <ellipse cx={-3 + turn * 3} cy={24} rx={4} ry={9} fill={skinL} opacity={0.35} />
             </g>
             {sp.wrinkles && (
               <>
@@ -453,37 +503,58 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
                 <path d="M -40 -64 Q 0 -70 40 -64 M -34 -76 Q 0 -80 34 -76" stroke={skinD} strokeWidth={2} fill="none" opacity={0.4} />
               </>
             )}
+            {/* beard (under the mouth, so the lips still read) */}
             {sp.beard && (
               <g>
-                <path d="M -93 10 C -92 98 -52 136 0 138 C 52 136 92 98 93 10 C 78 40 62 52 48 64 C 30 52 -30 52 -48 64 C -62 52 -78 40 -93 10 Z" fill={sp.hair} opacity={0.94} />
-                <ellipse cx={0} cy={my + 3} rx={w + 15} ry={21 + open * 22} fill={skin} />
-                <path d={`M ${-w - 15} ${my - 6} Q 0 ${my - 24} ${w + 15} ${my - 6}`} stroke={sp.hair} strokeWidth={9} fill="none" strokeLinecap="round" />
+                <path d={`M -93 10 C -92 98 -52 ${136 + chinDrop * 0.6} 0 ${138 + chinDrop * 0.6} C 52 ${136 + chinDrop * 0.6} 92 98 93 10 C 78 40 62 52 48 64 C 30 52 -30 52 -48 64 C -62 52 -78 40 -93 10 Z`} fill={sp.hair} opacity={0.94} />
+                <path d={`M -w - 15 ${my - 2} Q 0 ${my - 22} ${w + 15} ${my - 2} Q 0 ${my + 20 + jawK * 14} ${-w - 15} ${my - 2} Z`} fill={sp.hair} opacity={0.9} />
               </g>
             )}
-            {/* mouth */}
-            {open > 0.07 ? (
+            {/* ── mouth ── */}
+            {talking ? (
               <g>
-                <path d={mouthPath} fill="#4a1a1c" />
+                <path d={mouthPath} fill="#3d1214" />
                 <g clipPath={`url(#${clipMouth})`}>
-                  <rect x={-w} y={upY - 2} width={w * 2} height={Math.min(11, 3 + open * 14)} fill="#f4efe6" />
-                  <ellipse cx={0} cy={lowY - 2} rx={w * 0.55} ry={8 + open * 6} fill="#c4575a" />
+                  {/* upper teeth */}
+                  {shape.teeth > 0.1 && <rect x={-w} y={upY - 1} width={w * 2} height={3 + shape.teeth * 9} fill="#f6f2e9" rx={2} />}
+                  {/* tongue */}
+                  <ellipse cx={0} cy={lowY + 1 - shape.tongue * 6} rx={w * (0.42 + shape.tongue * 0.18)} ry={5 + shape.tongue * 9 + jawK * 3} fill="#b8555c" />
+                  {/* lower lip highlight */}
+                  <ellipse cx={0} cy={lowY - 3} rx={w * 0.6} ry={3.5} fill="#d4737a" opacity={0.55} />
+                  {/* dark back of the mouth for depth */}
+                  <ellipse cx={0} cy={upY + (lowY - upY) * 0.34} rx={w * 0.55} ry={2 + jawK * 4} fill="#22090c" opacity={0.7} />
                 </g>
-                <path d={mouthPath} stroke={sp.lips ?? '#6d2f2a'} strokeWidth={3.2} fill="none" strokeLinejoin="round" />
+                {/* lips */}
+                <path d={mouthPath} stroke={lips} strokeWidth={2.6 * lipT} fill="none" strokeLinejoin="round" />
+                <path d={`M ${-w} ${corner} Q 0 ${upY - 4} ${w} ${corner}`} stroke={lips} strokeWidth={3.4 * lipT} fill="none" strokeLinecap="round" />
+                <path d={`M ${-w * 0.94} ${corner + 1} Q 0 ${lowY + 4} ${w * 0.94} ${corner + 1}`} stroke={lips} strokeWidth={3.8 * lipT} fill="none" strokeLinecap="round" opacity={0.9} />
+                {/* corner dimples */}
+                <circle cx={-w} cy={corner} r={2.2} fill={shade(lips, -0.25)} />
+                <circle cx={w} cy={corner} r={2.2} fill={shade(lips, -0.25)} />
               </g>
             ) : (
               <g>
-                <path d={closedPath} stroke={sp.lips ?? '#6d2f2a'} strokeWidth={4} fill="none" strokeLinecap="round" />
-                {emo.smile < -0.05 && <path d={`M ${-w * 0.35} ${my + 12} Q 0 ${my + 17} ${w * 0.35} ${my + 12}`} stroke={skinD} strokeWidth={2.5} fill="none" opacity={0.4} />}
+                {/* pressed / smiling lips — philtrum + both lips so a closed mouth is not a single line */}
+                <path d={`M -3 ${my - 13} Q 0 ${my - 16} 3 ${my - 13}`} stroke={skinD} strokeWidth={2} fill="none" opacity={0.5} />
+                <path d={`M ${-w} ${corner} Q 0 ${my - 5 - smile * 8} ${w} ${corner}`} stroke={lips} strokeWidth={3.6 * lipT} fill="none" strokeLinecap="round" />
+                <path d={closedPath} stroke={lips} strokeWidth={3.2 * lipT} fill="none" strokeLinecap="round" opacity={0.95} />
+                {shape.lower > 0.02 && <path d={mouthPath} fill="#3d1214" opacity={clamp(shape.lower * 3)} />}
+                {smile < -0.05 && <path d={`M ${-w * 0.35} ${my + 12} Q 0 ${my + 17} ${w * 0.35} ${my + 12}`} stroke={skinD} strokeWidth={2.5} fill="none" opacity={0.4} />}
+                {smile > 0.5 && (
+                  <>
+                    <circle cx={-w - 6} cy={corner + 1} r={2.6} fill={skinD} opacity={0.3} />
+                    <circle cx={w + 6} cy={corner + 1} r={2.6} fill={skinD} opacity={0.3} />
+                  </>
+                )}
               </g>
             )}
-            {sp.mustache && (
+            {sp.mustache && !sp.beard && (
               <path d={`M ${-w - 6} ${my - 7} C ${-w * 0.4} ${my - 24} -4 ${my - 20} 0 ${my - 11} C 4 ${my - 20} ${w * 0.4} ${my - 24} ${w + 6} ${my - 7} C ${w * 0.5} ${my - 14} 6 ${my - 8} 0 ${my - 8} C -6 ${my - 8} ${-w * 0.5} ${my - 14} ${-w - 6} ${my - 7} Z`} fill={sp.hair} />
             )}
           </g>
 
           {/* hair (front) */}
           <path d={hairFront(sp.hairStyle)} fill={sp.hair} stroke="#000" strokeOpacity={0.5} strokeWidth={1.5} />
-          <path d={hairFront(sp.hairStyle)} fill="none" />
           {sp.grey && (
             <path d="M -96 -12 C -90 -70 -60 -96 -40 -100 M 96 -12 C 90 -70 60 -96 40 -100" stroke="#8a8582" strokeWidth={5} fill="none" opacity={0.75} />
           )}

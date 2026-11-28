@@ -214,7 +214,24 @@ SHOTS['02.02'] = [
   flatSeg(
     [
       { who: 'naim', x: NX, y: 470, emo: 'sleep', speak: false, sway: 0.4 },
-      { who: 'anwar', x: AX, y: 450, emo: kf([0, 'sleep'], [0.45, 'tired']), look: { x: 0, y: -0.1 }, dy: (c) => (1 - easeInOut((c.p - 0.25) * 2.2)) * 120, hands: { l: { x: -100, y: 360, grip: 'rest' }, r: { x: 100, y: 360, grip: 'rest' } } },
+      {
+        who: 'anwar',
+        x: AX,
+        y: 450,
+        emo: kf([0, 'sleep'], [0.18, 'closed'], [0.34, 'tired'], [0.6, 'tiredSmile']),
+        look: { x: 0, y: -0.1 },
+        turn: (c: Ctx) => -0.15 + 0.15 * smooth((c.p - 0.3) * 2),
+        dy: (c) => (1 - easeInOut((c.p - 0.12) / 0.5)) * 120,
+        hands: {
+          l: (c: Ctx) => ({ x: -100, y: 360 - 40 * smooth((c.p - 0.35) * 2), grip: 'rest' }),
+          // rubs his face as he sits up
+          r: (c: Ctx) => {
+            const k = smooth((c.p - 0.42) / 0.25) * (1 - smooth((c.p - 0.72) / 0.28));
+            return { x: lerp(100, 46, k) + Math.sin(c.f * 0.5) * 6 * k, y: lerp(360, 30, k) + Math.cos(c.f * 0.4) * 8 * k, grip: 'open' };
+          },
+        },
+        speak: false,
+      },
     ],
     cam(AX - 60, 520, 1.7, AX - 60, 500, 1.9)
   ),
@@ -290,7 +307,30 @@ SHOTS['02.09'] = [
     cam: cam(900, 540, 1.3, 1250, 560, 1.45),
   },
 ];
-SHOTS['02.10'] = [flatSeg([{ who: 'naim', x: NX, y: 450, emo: kf([0, 'sleep'], [0.12, 'doubt']), turn: 0.35, look: { x: 0.9, y: 0 }, hands: { l: { x: -100, y: 360, grip: 'rest' }, r: { x: 100, y: 360, grip: 'rest' } } }], cam(NX + 30, 500, 2.2, NX + 40, 500, 2.4))];
+SHOTS['02.10'] = [
+  flatSeg(
+    [
+      {
+        who: 'naim',
+        x: NX,
+        y: 450,
+        emo: kf([0, 'sleep'], [0.1, 'closed'], [0.26, 'doubt'], [0.55, 'warm']),
+        turn: 0.35,
+        look: { x: 0.9, y: 0 },
+        dy: (c: Ctx) => (1 - easeInOut(c.p / 0.35)) * 90,
+        hands: {
+          // scratches the back of his neck, then lets the hand drop
+          l: (c: Ctx) => {
+            const k = smooth((c.p - 0.18) / 0.2) * (1 - smooth((c.p - 0.6) / 0.3));
+            return { x: lerp(-100, -104, k) + Math.sin(c.f * 0.6) * 7 * k, y: lerp(360, 60, k) + Math.cos(c.f * 0.5) * 10 * k, grip: 'open' };
+          },
+          r: { x: 100, y: 360, grip: 'rest' },
+        },
+      },
+    ],
+    cam(NX + 30, 500, 2.2, NX + 40, 500, 2.4)
+  ),
+];
 SHOTS['02.11'] = [flatSeg([{ who: 'anwar', x: AX, y: 450, emo: 'tired', turn: -0.25, look: { x: -0.7, y: 0.1 }, hands: { r: viewR(60, 370) } }], cam(AX, 500, 2.2, AX, 500, 2.4))];
 SHOTS['02.12'] = [flatSeg([{ who: 'naim', x: NX, y: 450, emo: 'doubt', turn: 0.35, look: { x: 0.9, y: 0 } }], cam(NX + 30, 500, 2.5, NX + 40, 500, 2.6))];
 SHOTS['02.13'] = [flatSeg([{ who: 'anwar', x: AX, y: 450, emo: kf([0, 'tired'], [0.4, 'sad']), turn: -0.2, look: { x: -0.2, y: 0.9 } }], cam(AX, 500, 2.4, AX, 500, 2.6))];
@@ -307,7 +347,10 @@ SHOTS['02.17'] = [
         emo: kf([0, 'tired'], [0.55, 'sad']),
         turn: -0.3,
         look: (c: Ctx) => ({ x: -0.8 + Math.sin(c.f * 0.03) * 0.15, y: 0.3 }),
-        hands: { l: (c) => ({ x: -26 + Math.sin(c.f * 0.1) * 5, y: 350, grip: 'fist' }), r: (c) => ({ x: 30 + Math.sin(c.f * 0.1 + 1) * 5, y: 352, grip: 'fist' }) },
+        hands: {
+          l: (c: Ctx) => ({ x: -26 + Math.sin(c.f * 0.16) * 4, y: 350 + Math.cos(c.f * 0.11) * 3, grip: 'fist' }),
+          r: (c: Ctx) => ({ x: 30 - Math.sin(c.f * 0.19 + 1) * 4, y: 352 + Math.sin(c.f * 0.13) * 3, grip: 'fist' }),
+        },
       },
     ],
     cam(AX - 10, 520, 1.8, AX - 10, 500, 2.4)
@@ -330,8 +373,38 @@ SHOTS['03.01'] = [
   ),
 ];
 SHOTS['03.02'] = [teaSeg([rafiTea({ emo: 'happy', hands: { r: viewR(60, 330) }, glow: glowBlue, look: { x: 0.2, y: 0.8 } }), sohelTea({ emo: 'happy' })], cam(870, 530, 1.5, 860, 520, 1.65))];
-SHOTS['03.03'] = [teaSeg([sohelTea({ emo: 'happy', look: { x: -0.6, y: 0.5 } }), rafiTea({ emo: 'happy' })], cam(TS - 20, 500, 2.2, TS - 20, 500, 2.4))];
-SHOTS['03.04'] = [teaSeg([rafiTea({ emo: kf([0, 'happy'], [0.4, 'softSmile']), look: { x: 0.6, y: -0.1 } }), sohelTea()], cam(TR + 20, 500, 2.2, TR + 20, 495, 2.45))];
+const cup = (x: number, y: number, raise = 0) => (
+  <g transform={`translate(${x} ${y - raise})`}>
+    <path d="M -20 -14 L -15 16 Q 0 22 15 16 L 20 -14 Z" fill="#efe6d2" stroke="#9a8b73" strokeWidth={2.5} />
+    <path d="M -17 -6 Q 0 -2 17 -6 L 16 12 Q 0 17 -16 12 Z" fill="#b5763f" opacity={0.85} />
+    <ellipse cx={0} cy={-14} rx={20} ry={6} fill="#f7f1e3" stroke="#9a8b73" strokeWidth={2.5} />
+    <ellipse cx={0} cy={-14} rx={14} ry={4} fill="#8a5228" />
+  </g>
+);
+const sip = (c: Ctx, lift = 1) => ({ x: 64 + Math.sin(c.f * 0.07) * 6, y: 300 - lift * (34 + Math.sin(c.f * 0.05) * 10), grip: 'fist' as const, prop: cup(64, 292, 0) });
+SHOTS['03.03'] = [
+  teaSeg(
+    [
+      sohelTea({ emo: 'happy', look: { x: -0.6, y: 0.5 }, hands: { r: (c: Ctx) => sip(c, 0), l: { x: -150, y: 350, grip: 'rest' } } }),
+      rafiTea({ emo: 'happy', hands: { r: viewR(60, 330) } }),
+    ],
+    cam(TS - 20, 500, 2.2, TS - 20, 500, 2.4)
+  ),
+];
+SHOTS['03.04'] = [
+  teaSeg(
+    [
+      rafiTea({
+        emo: kf([0, 'happy'], [0.4, 'softSmile']),
+        look: { x: 0.6, y: -0.1 },
+        // points at his own chest on "আমিও দাঁড়ায়া যামু"
+        hands: { r: (c: Ctx) => ({ x: lerp(120, 40, smooth((c.p - 0.45) / 0.25)), y: lerp(330, 260, smooth((c.p - 0.45) / 0.25)), grip: 'fist' }), l: { x: -150, y: 350, grip: 'rest' } },
+      }),
+      sohelTea({ hands: { r: (c: Ctx) => sip(c, 0.4) } }),
+    ],
+    cam(TR + 20, 500, 2.2, TR + 20, 495, 2.45)
+  ),
+];
 SHOTS['03.05'] = [
   teaSeg(
     [

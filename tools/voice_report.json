@@ -1,0 +1,1235 @@
+[
+ {
+  "shot": "01.01",
+  "who": "",
+  "phone": false,
+  "start": 0.005,
+  "end": 1.24,
+  "f0_in": 78.7,
+  "f0_out": 76.2
+ },
+ {
+  "shot": "01.02",
+  "who": "",
+  "phone": false,
+  "start": 2.4,
+  "end": 10.385,
+  "f0_in": 121.8,
+  "f0_out": 121.2
+ },
+ {
+  "shot": "01.03",
+  "who": "",
+  "phone": false,
+  "start": 11.875,
+  "end": 19.165,
+  "f0_in": 110.6,
+  "f0_out": 112.1
+ },
+ {
+  "shot": "01.04",
+  "who": "",
+  "phone": false,
+  "start": 20.805,
+  "end": 23.035,
+  "f0_in": 105.3,
+  "f0_out": 103.4
+ },
+ {
+  "shot": "01.05",
+  "who": "rafi",
+  "phone": true,
+  "start": 24.505,
+  "end": 26.12,
+  "f0_in": 164.4,
+  "f0_out": 211.5
+ },
+ {
+  "shot": "01.06",
+  "who": "anwar",
+  "phone": true,
+  "start": 27.455,
+  "end": 27.94,
+  "f0_in": 150.9,
+  "f0_out": 0.0
+ },
+ {
+  "shot": "01.07",
+  "who": "rafi",
+  "phone": true,
+  "start": 29.185,
+  "end": 31.74,
+  "f0_in": 184.6,
+  "f0_out": 227.6
+ },
+ {
+  "shot": "01.08",
+  "who": "",
+  "phone": false,
+  "start": 33.405,
+  "end": 35.385,
+  "f0_in": 86.3,
+  "f0_out": 87.3
+ },
+ {
+  "shot": "01.09",
+  "who": "anwar",
+  "phone": true,
+  "start": 36.94,
+  "end": 37.375,
+  "f0_in": 107.4,
+  "f0_out": 0.0
+ },
+ {
+  "shot": "01.10",
+  "who": "rafi",
+  "phone": true,
+  "start": 38.395,
+  "end": 48.06,
+  "f0_in": 137.9,
+  "f0_out": 175.2
+ },
+ {
+  "shot": "01.11",
+  "who": "",
+  "phone": false,
+  "start": 49.49,
+  "end": 51.165,
+  "f0_in": 122.4,
+  "f0_out": 123.1
+ },
+ {
+  "shot": "01.11",
+  "who": "",
+  "phone": false,
+  "start": 52.45,
+  "end": 55.2,
+  "f0_in": 103.5,
+  "f0_out": 98.4
+ },
+ {
+  "shot": "01.12",
+  "who": "manager",
+  "phone": false,
+  "start": 56.185,
+  "end": 59.215,
+  "f0_in": 165.5,
+  "f0_out": 0.0
+ },
+ {
+  "shot": "01.13",
+  "who": "",
+  "phone": false,
+  "start": 60.69,
+  "end": 64.095,
+  "f0_in": 107.6,
+  "f0_out": 106.7
+ },
+ {
+  "shot": "01.14",
+  "who": "anwar",
+  "phone": true,
+  "start": 64.945,
+  "end": 67.53,
+  "f0_in": 129.7,
+  "f0_out": 132.6
+ },
+ {
+  "shot": "01.15",
+  "who": "rafi",
+  "phone": true,
+  "start": 68.74,
+  "end": 71.725,
+  "f0_in": 135.6,
+  "f0_out": 156.9
+ },
+ {
+  "shot": "01.16",
+  "who": "",
+  "phone": false,
+  "start": 73.05,
+  "end": 75.465,
+  "f0_in": 106.7,
+  "f0_out": 103.7
+ },
+ {
+  "shot": "01.17",
+  "who": "manager",
+  "phone": false,
+  "start": 76.765,
+  "end": 79.505,
+  "f0_in": 142.9,
+  "f0_out": 0.0
+ },
+ {
+  "shot": "01.18",
+  "who": "",
+  "phone": false,
+  "start": 80.12,
+  "end": 84.785,
+  "f0_in": 118.2,
+  "f0_out": 117.6
+ },
+ {
+  "shot": "01.18",
+  "who": "",
+  "phone": false,
+  "start": 85.925,
+  "end": 91.865,
+  "f0_in": 175.2,
+  "f0_out": 169.0
+ },
+ {
+  "shot": "01.18",
+  "who": "",
+  "phone": false,
+  "start": 93.045,
+  "end": 107.655,
+  "f0_in": 126.6,
+  "f0_out": 123.1
+ },
+ {
+  "shot": "02.01",
+  "who": "",
+  "phone": false,
+  "start": 108.7,
+  "end": 109.33,
+  "f0_in": 106.8,
+  "f0_out": 111.4
+ },
+ {
+  "shot": "02.02",
+  "who": "",
+  "phone": false,
+  "start": 110.26,
+  "end": 113.305,
+  "f0_in": 133.3,
+  "f0_out": 129.0
+ },
+ {
+  "shot": "02.03",
+  "who": "",
+  "phone": false,
+  "start": 114.415,
+  "end": 122.345,
+  "f0_in": 114.8,
+  "f0_out": 110.9
+ },
+ {
+  "shot": "02.04",
+  "who": "",
+  "phone": false,
+  "start": 123.325,
+  "end": 125.34,
+  "f0_in": 156.4,
+  "f0_out": 149.1
+ },
+ {
+  "shot": "02.05",
+  "who": "",
+  "phone": false,
+  "start": 126.28,
+  "end": 128.925,
+  "f0_in": 128.3,
+  "f0_out": 121.2
+ },
+ {
+  "shot": "02.06",
+  "who": "",
+  "phone": false,
+  "start": 129.835,
+  "end": 138.155,
+  "f0_in": 128.3,
+  "f0_out": 124.4
+ },
+ {
+  "shot": "02.07",
+  "who": "",
+  "phone": false,
+  "start": 139.265,
+  "end": 143.04,
+  "f0_in": 205.1,
+  "f0_out": 192.8
+ },
+ {
+  "shot": "02.08",
+  "who": "",
+  "phone": false,
+  "start": 143.75,
+  "end": 147.405,
+  "f0_in": 110.6,
+  "f0_out": 106.2
+ },
+ {
+  "shot": "02.09",
+  "who": "",
+  "phone": false,
+  "start": 148.2,
+  "end": 156.465,
+  "f0_in": 130.4,
+  "f0_out": 125.0
+ },
+ {
+  "shot": "02.10",
+  "who": "naim",
+  "phone": false,
+  "start": 157.4,
+  "end": 160.41,
+  "f0_in": 151.9,
+  "f0_out": 140.4
+ },
+ {
+  "shot": "02.11",
+  "who": "anwar",
+  "phone": false,
+  "start": 160.905,
+  "end": 163.205,
+  "f0_in": 131.9,
+  "f0_out": 119.4
+ },
+ {
+  "shot": "02.12",
+  "who": "naim",
+  "phone": false,
+  "start": 164.095,
+  "end": 164.325,
+  "f0_in": 113.7,
+  "f0_out": 106.2
+ },
+ {
+  "shot": "02.13",
+  "who": "anwar",
+  "phone": false,
+  "start": 164.925,
+  "end": 165.625,
+  "f0_in": 127.3,
+  "f0_out": 111.6
+ },
+ {
+  "shot": "02.14",
+  "who": "naim",
+  "phone": false,
+  "start": 166.44,
+  "end": 168.01,
+  "f0_in": 124.4,
+  "f0_out": 115.9
+ },
+ {
+  "shot": "02.15",
+  "who": "anwar",
+  "phone": false,
+  "start": 169.295,
+  "end": 170.74,
+  "f0_in": 134.8,
+  "f0_out": 119.4
+ },
+ {
+  "shot": "02.16",
+  "who": "naim",
+  "phone": false,
+  "start": 171.795,
+  "end": 173.915,
+  "f0_in": 98.8,
+  "f0_out": 93.8
+ },
+ {
+  "shot": "02.17",
+  "who": "anwar",
+  "phone": false,
+  "start": 174.675,
+  "end": 180.8,
+  "f0_in": 157.9,
+  "f0_out": 141.2
+ },
+ {
+  "shot": "02.18",
+  "who": "naim",
+  "phone": false,
+  "start": 181.855,
+  "end": 185.47,
+  "f0_in": 138.7,
+  "f0_out": 129.7
+ },
+ {
+  "shot": "02.19",
+  "who": "",
+  "phone": false,
+  "start": 186.565,
+  "end": 187.6,
+  "f0_in": 131.1,
+  "f0_out": 127.0
+ },
+ {
+  "shot": "02.19",
+  "who": "",
+  "phone": false,
+  "start": 188.425,
+  "end": 190.87,
+  "f0_in": 91.6,
+  "f0_out": 90.6
+ },
+ {
+  "shot": "03.01",
+  "who": "",
+  "phone": false,
+  "start": 191.595,
+  "end": 195.33,
+  "f0_in": 133.3,
+  "f0_out": 130.4
+ },
+ {
+  "shot": "03.02",
+  "who": "",
+  "phone": false,
+  "start": 196.185,
+  "end": 199.135,
+  "f0_in": 113.7,
+  "f0_out": 115.4
+ },
+ {
+  "shot": "03.03",
+  "who": "sohel",
+  "phone": false,
+  "start": 200.375,
+  "end": 206.07,
+  "f0_in": 99.6,
+  "f0_out": 105.3
+ },
+ {
+  "shot": "03.04",
+  "who": "rafi",
+  "phone": false,
+  "start": 207.15,
+  "end": 212.59,
+  "f0_in": 105.7,
+  "f0_out": 115.4
+ },
+ {
+  "shot": "03.05",
+  "who": "sohel",
+  "phone": false,
+  "start": 213.71,
+  "end": 216.745,
+  "f0_in": 186.0,
+  "f0_out": 198.3
+ },
+ {
+  "shot": "03.06",
+  "who": "",
+  "phone": false,
+  "start": 218.145,
+  "end": 218.56,
+  "f0_in": 87.0,
+  "f0_out": 78.9
+ },
+ {
+  "shot": "03.07",
+  "who": "",
+  "phone": false,
+  "start": 218.93,
+  "end": 219.65,
+  "f0_in": 80.3,
+  "f0_out": 79.0
+ },
+ {
+  "shot": "03.08",
+  "who": "read",
+  "phone": false,
+  "start": 221.065,
+  "end": 230.515,
+  "f0_in": 119.4,
+  "f0_out": 115.4
+ },
+ {
+  "shot": "03.09",
+  "who": "",
+  "phone": false,
+  "start": 231.94,
+  "end": 234.51,
+  "f0_in": 101.7,
+  "f0_out": 105.7
+ },
+ {
+  "shot": "03.10",
+  "who": "",
+  "phone": false,
+  "start": 235.455,
+  "end": 239.95,
+  "f0_in": 105.3,
+  "f0_out": 103.0
+ },
+ {
+  "shot": "03.11",
+  "who": "sohel",
+  "phone": false,
+  "start": 241.05,
+  "end": 242.75,
+  "f0_in": 150.9,
+  "f0_out": 158.4
+ },
+ {
+  "shot": "03.12",
+  "who": "rafi",
+  "phone": false,
+  "start": 244.38,
+  "end": 248.78,
+  "f0_in": 92.3,
+  "f0_out": 103.0
+ },
+ {
+  "shot": "03.13",
+  "who": "sohel",
+  "phone": false,
+  "start": 249.94,
+  "end": 250.98,
+  "f0_in": 127.7,
+  "f0_out": 131.9
+ },
+ {
+  "shot": "03.14",
+  "who": "rafi",
+  "phone": false,
+  "start": 252.3,
+  "end": 255.555,
+  "f0_in": 110.1,
+  "f0_out": 129.0
+ },
+ {
+  "shot": "03.15",
+  "who": "",
+  "phone": false,
+  "start": 257.065,
+  "end": 262.66,
+  "f0_in": 90.4,
+  "f0_out": 91.8
+ },
+ {
+  "shot": "04.01",
+  "who": "",
+  "phone": false,
+  "start": 264.06,
+  "end": 266.785,
+  "f0_in": 117.1,
+  "f0_out": 117.6
+ },
+ {
+  "shot": "04.02",
+  "who": "maa",
+  "phone": true,
+  "start": 267.905,
+  "end": 274.085,
+  "f0_in": 150.5,
+  "f0_out": 169.0
+ },
+ {
+  "shot": "04.03",
+  "who": "anwar",
+  "phone": true,
+  "start": 275.375,
+  "end": 276.4,
+  "f0_in": 114.8,
+  "f0_out": 0.0
+ },
+ {
+  "shot": "04.04",
+  "who": "maa",
+  "phone": true,
+  "start": 277.205,
+  "end": 281.82,
+  "f0_in": 105.7,
+  "f0_out": 111.1
+ },
+ {
+  "shot": "04.05",
+  "who": "",
+  "phone": false,
+  "start": 283.33,
+  "end": 285.12,
+  "f0_in": 91.6,
+  "f0_out": 88.6
+ },
+ {
+  "shot": "04.05",
+  "who": "",
+  "phone": false,
+  "start": 286.315,
+  "end": 294.185,
+  "f0_in": 96.6,
+  "f0_out": 96.4
+ },
+ {
+  "shot": "04.06",
+  "who": "anwar",
+  "phone": true,
+  "start": 295.26,
+  "end": 295.47,
+  "f0_in": 164.4,
+  "f0_out": 149.1
+ },
+ {
+  "shot": "04.07",
+  "who": "maa",
+  "phone": true,
+  "start": 296.04,
+  "end": 296.585,
+  "f0_in": 121.3,
+  "f0_out": 135.0
+ },
+ {
+  "shot": "04.08",
+  "who": "anwar",
+  "phone": true,
+  "start": 297.73,
+  "end": 301.545,
+  "f0_in": 101.7,
+  "f0_out": 99.4
+ },
+ {
+  "shot": "04.09",
+  "who": "maa",
+  "phone": true,
+  "start": 302.755,
+  "end": 303.04,
+  "f0_in": 106.2,
+  "f0_out": 164.4
+ },
+ {
+  "shot": "04.10",
+  "who": "anwar",
+  "phone": true,
+  "start": 304.2,
+  "end": 314.5,
+  "f0_in": 110.6,
+  "f0_out": 140.4
+ },
+ {
+  "shot": "04.11",
+  "who": "",
+  "phone": false,
+  "start": 315.665,
+  "end": 318.27,
+  "f0_in": 98.8,
+  "f0_out": 103.9
+ },
+ {
+  "shot": "04.12",
+  "who": "maa",
+  "phone": true,
+  "start": 319.36,
+  "end": 321.24,
+  "f0_in": 117.1,
+  "f0_out": 128.3
+ },
+ {
+  "shot": "04.13",
+  "who": "anwar",
+  "phone": true,
+  "start": 322.505,
+  "end": 330.04,
+  "f0_in": 110.9,
+  "f0_out": 104.8
+ },
+ {
+  "shot": "04.14",
+  "who": "maa",
+  "phone": true,
+  "start": 331.145,
+  "end": 337.465,
+  "f0_in": 121.8,
+  "f0_out": 146.3
+ },
+ {
+  "shot": "04.15",
+  "who": "",
+  "phone": false,
+  "start": 338.59,
+  "end": 340.935,
+  "f0_in": 93.7,
+  "f0_out": 97.8
+ },
+ {
+  "shot": "04.15",
+  "who": "",
+  "phone": false,
+  "start": 341.625,
+  "end": 343.38,
+  "f0_in": 92.0,
+  "f0_out": 88.9
+ },
+ {
+  "shot": "04.16",
+  "who": "anwar",
+  "phone": true,
+  "start": 344.37,
+  "end": 351.095,
+  "f0_in": 100.0,
+  "f0_out": 110.9
+ },
+ {
+  "shot": "04.17",
+  "who": "maa",
+  "phone": true,
+  "start": 351.71,
+  "end": 357.6,
+  "f0_in": 94.9,
+  "f0_out": 109.6
+ },
+ {
+  "shot": "05.01",
+  "who": "",
+  "phone": false,
+  "start": 359.64,
+  "end": 362.37,
+  "f0_in": 104.3,
+  "f0_out": 99.6
+ },
+ {
+  "shot": "05.02",
+  "who": "rafi",
+  "phone": true,
+  "start": 363.255,
+  "end": 370.765,
+  "f0_in": 131.1,
+  "f0_out": 179.8
+ },
+ {
+  "shot": "05.03",
+  "who": "anwar",
+  "phone": true,
+  "start": 372.31,
+  "end": 373.72,
+  "f0_in": 103.9,
+  "f0_out": 117.4
+ },
+ {
+  "shot": "05.04",
+  "who": "rafi",
+  "phone": true,
+  "start": 374.26,
+  "end": 375.025,
+  "f0_in": 91.3,
+  "f0_out": 103.4
+ },
+ {
+  "shot": "05.05",
+  "who": "anwar",
+  "phone": true,
+  "start": 375.965,
+  "end": 383.775,
+  "f0_in": 117.1,
+  "f0_out": 135.6
+ },
+ {
+  "shot": "05.06",
+  "who": "",
+  "phone": false,
+  "start": 384.945,
+  "end": 385.865,
+  "f0_in": 105.7,
+  "f0_out": 101.7
+ },
+ {
+  "shot": "05.06",
+  "who": "",
+  "phone": false,
+  "start": 386.315,
+  "end": 389.995,
+  "f0_in": 136.8,
+  "f0_out": 136.4
+ },
+ {
+  "shot": "05.07",
+  "who": "rafi",
+  "phone": true,
+  "start": 391.55,
+  "end": 393.21,
+  "f0_in": 119.8,
+  "f0_out": 163.8
+ },
+ {
+  "shot": "05.08",
+  "who": "anwar",
+  "phone": true,
+  "start": 394.545,
+  "end": 396.65,
+  "f0_in": 94.5,
+  "f0_out": 260.9
+ },
+ {
+  "shot": "05.09",
+  "who": "rafi",
+  "phone": true,
+  "start": 398.015,
+  "end": 402.2,
+  "f0_in": 110.1,
+  "f0_out": 153.4
+ },
+ {
+  "shot": "05.10",
+  "who": "anwar",
+  "phone": true,
+  "start": 403.14,
+  "end": 408.7,
+  "f0_in": 111.1,
+  "f0_out": 119.1
+ },
+ {
+  "shot": "05.11",
+  "who": "rafi",
+  "phone": true,
+  "start": 409.785,
+  "end": 412.275,
+  "f0_in": 96.8,
+  "f0_out": 112.7
+ },
+ {
+  "shot": "05.12",
+  "who": "anwar",
+  "phone": true,
+  "start": 413.145,
+  "end": 413.585,
+  "f0_in": 102.6,
+  "f0_out": 100.4
+ },
+ {
+  "shot": "05.13",
+  "who": "rafi",
+  "phone": true,
+  "start": 414.33,
+  "end": 417.17,
+  "f0_in": 91.3,
+  "f0_out": 242.4
+ },
+ {
+  "shot": "05.14",
+  "who": "",
+  "phone": false,
+  "start": 418.085,
+  "end": 419.845,
+  "f0_in": 99.2,
+  "f0_out": 102.6
+ },
+ {
+  "shot": "05.15",
+  "who": "anwar",
+  "phone": true,
+  "start": 421.065,
+  "end": 434.565,
+  "f0_in": 119.4,
+  "f0_out": 125.0
+ },
+ {
+  "shot": "05.16",
+  "who": "rafi",
+  "phone": true,
+  "start": 435.665,
+  "end": 437.335,
+  "f0_in": 114.8,
+  "f0_out": 173.9
+ },
+ {
+  "shot": "05.17",
+  "who": "",
+  "phone": false,
+  "start": 438.29,
+  "end": 439.86,
+  "f0_in": 107.1,
+  "f0_out": 103.5
+ },
+ {
+  "shot": "05.17",
+  "who": "",
+  "phone": false,
+  "start": 440.665,
+  "end": 443.205,
+  "f0_in": 99.0,
+  "f0_out": 98.8
+ },
+ {
+  "shot": "06.01",
+  "who": "",
+  "phone": false,
+  "start": 444.155,
+  "end": 445.62,
+  "f0_in": 111.1,
+  "f0_out": 110.4
+ },
+ {
+  "shot": "06.02",
+  "who": "",
+  "phone": false,
+  "start": 446.385,
+  "end": 454.855,
+  "f0_in": 120.6,
+  "f0_out": 119.4
+ },
+ {
+  "shot": "06.03",
+  "who": "",
+  "phone": false,
+  "start": 456.045,
+  "end": 457.94,
+  "f0_in": 111.1,
+  "f0_out": 107.1
+ },
+ {
+  "shot": "06.04",
+  "who": "maa",
+  "phone": false,
+  "start": 458.995,
+  "end": 459.815,
+  "f0_in": 123.7,
+  "f0_out": 123.7
+ },
+ {
+  "shot": "06.05",
+  "who": "rafi",
+  "phone": false,
+  "start": 460.72,
+  "end": 465.0,
+  "f0_in": 129.7,
+  "f0_out": 161.1
+ },
+ {
+  "shot": "06.06",
+  "who": "maa",
+  "phone": false,
+  "start": 465.945,
+  "end": 467.135,
+  "f0_in": 94.9,
+  "f0_out": 95.8
+ },
+ {
+  "shot": "06.07",
+  "who": "rafi",
+  "phone": false,
+  "start": 467.885,
+  "end": 474.76,
+  "f0_in": 150.9,
+  "f0_out": 166.7
+ },
+ {
+  "shot": "06.08",
+  "who": "",
+  "phone": false,
+  "start": 475.675,
+  "end": 478.895,
+  "f0_in": 133.3,
+  "f0_out": 128.7
+ },
+ {
+  "shot": "06.09",
+  "who": "maa",
+  "phone": false,
+  "start": 479.66,
+  "end": 480.235,
+  "f0_in": 112.7,
+  "f0_out": 120.6
+ },
+ {
+  "shot": "06.10",
+  "who": "rafi",
+  "phone": false,
+  "start": 481.04,
+  "end": 490.975,
+  "f0_in": 119.4,
+  "f0_out": 132.6
+ },
+ {
+  "shot": "06.11",
+  "who": "",
+  "phone": false,
+  "start": 492.135,
+  "end": 494.04,
+  "f0_in": 104.1,
+  "f0_out": 101.5
+ },
+ {
+  "shot": "07.01",
+  "who": "",
+  "phone": false,
+  "start": 495.345,
+  "end": 495.975,
+  "f0_in": 99.2,
+  "f0_out": 94.9
+ },
+ {
+  "shot": "07.02",
+  "who": "",
+  "phone": false,
+  "start": 496.82,
+  "end": 500.78,
+  "f0_in": 122.1,
+  "f0_out": 119.4
+ },
+ {
+  "shot": "07.03",
+  "who": "",
+  "phone": false,
+  "start": 502.015,
+  "end": 504.705,
+  "f0_in": 123.1,
+  "f0_out": 117.9
+ },
+ {
+  "shot": "07.04",
+  "who": "read",
+  "phone": false,
+  "start": 505.675,
+  "end": 516.305,
+  "f0_in": 108.6,
+  "f0_out": 106.2
+ },
+ {
+  "shot": "07.05",
+  "who": "",
+  "phone": false,
+  "start": 517.54,
+  "end": 520.88,
+  "f0_in": 132.6,
+  "f0_out": 129.0
+ },
+ {
+  "shot": "07.06",
+  "who": "",
+  "phone": false,
+  "start": 521.725,
+  "end": 524.325,
+  "f0_in": 130.4,
+  "f0_out": 129.0
+ },
+ {
+  "shot": "07.07",
+  "who": "",
+  "phone": false,
+  "start": 525.11,
+  "end": 529.875,
+  "f0_in": 107.4,
+  "f0_out": 105.7
+ },
+ {
+  "shot": "07.08",
+  "who": "",
+  "phone": false,
+  "start": 530.715,
+  "end": 537.84,
+  "f0_in": 99.6,
+  "f0_out": 97.6
+ },
+ {
+  "shot": "07.09",
+  "who": "",
+  "phone": false,
+  "start": 538.995,
+  "end": 540.705,
+  "f0_in": 135.6,
+  "f0_out": 133.3
+ },
+ {
+  "shot": "07.10",
+  "who": "read",
+  "phone": false,
+  "start": 541.89,
+  "end": 545.385,
+  "f0_in": 107.9,
+  "f0_out": 103.9
+ },
+ {
+  "shot": "07.11",
+  "who": "read",
+  "phone": false,
+  "start": 546.395,
+  "end": 552.845,
+  "f0_in": 110.9,
+  "f0_out": 108.4
+ },
+ {
+  "shot": "07.12",
+  "who": "",
+  "phone": false,
+  "start": 553.365,
+  "end": 557.34,
+  "f0_in": 91.1,
+  "f0_out": 89.6
+ },
+ {
+  "shot": "07.12",
+  "who": "",
+  "phone": false,
+  "start": 558.895,
+  "end": 564.16,
+  "f0_in": 97.2,
+  "f0_out": 98.2
+ },
+ {
+  "shot": "08.01",
+  "who": "",
+  "phone": false,
+  "start": 565.375,
+  "end": 568.87,
+  "f0_in": 103.0,
+  "f0_out": 100.8
+ },
+ {
+  "shot": "08.02",
+  "who": "",
+  "phone": false,
+  "start": 569.79,
+  "end": 574.2,
+  "f0_in": 93.2,
+  "f0_out": 90.6
+ },
+ {
+  "shot": "08.03",
+  "who": "",
+  "phone": false,
+  "start": 575.05,
+  "end": 578.18,
+  "f0_in": 111.6,
+  "f0_out": 110.1
+ },
+ {
+  "shot": "08.04",
+  "who": "",
+  "phone": false,
+  "start": 579.065,
+  "end": 584.155,
+  "f0_in": 98.8,
+  "f0_out": 98.4
+ },
+ {
+  "shot": "08.04",
+  "who": "",
+  "phone": false,
+  "start": 585.025,
+  "end": 586.955,
+  "f0_in": 104.3,
+  "f0_out": 100.4
+ },
+ {
+  "shot": "08.05",
+  "who": "read",
+  "phone": false,
+  "start": 587.875,
+  "end": 594.6,
+  "f0_in": 107.1,
+  "f0_out": 101.9
+ },
+ {
+  "shot": "08.06",
+  "who": "",
+  "phone": false,
+  "start": 595.6,
+  "end": 597.305,
+  "f0_in": 106.0,
+  "f0_out": 102.3
+ },
+ {
+  "shot": "08.07",
+  "who": "",
+  "phone": false,
+  "start": 598.255,
+  "end": 608.375,
+  "f0_in": 138.7,
+  "f0_out": 134.8
+ },
+ {
+  "shot": "08.08",
+  "who": "",
+  "phone": false,
+  "start": 609.3,
+  "end": 617.465,
+  "f0_in": 109.8,
+  "f0_out": 106.2
+ },
+ {
+  "shot": "08.09",
+  "who": "",
+  "phone": false,
+  "start": 618.67,
+  "end": 626.625,
+  "f0_in": 100.8,
+  "f0_out": 97.0
+ },
+ {
+  "shot": "08.10",
+  "who": "",
+  "phone": false,
+  "start": 627.485,
+  "end": 630.66,
+  "f0_in": 99.0,
+  "f0_out": 95.8
+ },
+ {
+  "shot": "08.11",
+  "who": "rafi",
+  "phone": true,
+  "start": 631.9,
+  "end": 632.175,
+  "f0_in": 74.1,
+  "f0_out": 342.9
+ },
+ {
+  "shot": "08.12",
+  "who": "anwar",
+  "phone": true,
+  "start": 632.865,
+  "end": 633.515,
+  "f0_in": 89.4,
+  "f0_out": 282.4
+ },
+ {
+  "shot": "08.13",
+  "who": "rafi",
+  "phone": true,
+  "start": 634.435,
+  "end": 636.305,
+  "f0_in": 90.2,
+  "f0_out": 94.9
+ },
+ {
+  "shot": "08.14",
+  "who": "anwar",
+  "phone": true,
+  "start": 637.35,
+  "end": 638.63,
+  "f0_in": 85.4,
+  "f0_out": 242.4
+ },
+ {
+  "shot": "08.15",
+  "who": "",
+  "phone": false,
+  "start": 639.29,
+  "end": 640.305,
+  "f0_in": 96.4,
+  "f0_out": 93.8
+ },
+ {
+  "shot": "08.16",
+  "who": "",
+  "phone": false,
+  "start": 641.47,
+  "end": 644.735,
+  "f0_in": 85.7,
+  "f0_out": 84.1
+ },
+ {
+  "shot": "08.17",
+  "who": "",
+  "phone": false,
+  "start": 645.995,
+  "end": 651.375,
+  "f0_in": 101.9,
+  "f0_out": 100.6
+ },
+ {
+  "shot": "08.18",
+  "who": "",
+  "phone": false,
+  "start": 652.06,
+  "end": 661.69,
+  "f0_in": 115.4,
+  "f0_out": 112.7
+ }
+]

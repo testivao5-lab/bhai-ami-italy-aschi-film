@@ -3,3 +3,6 @@ out
 .DS_Store
 .audit.bundle.mjs
 build
+.audio-tmp
+__pycache__
+*.pyc

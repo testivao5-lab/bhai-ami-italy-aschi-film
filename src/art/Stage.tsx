@@ -171,13 +171,13 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
           const look = lookRaw === 'cam' || !lookRaw ? { x: 0, y: 0 } : typeof lookRaw === 'function' ? lookRaw(ctx) : lookRaw;
           const spkNow = speakerAtFrame(ctx.f);
           const speaking = a.speak === false ? false : a.speak === true || (spkNow !== null && a.who === spkNow);
-          let mouth: { open: number; wide: number; energy?: number; phrase?: number; beat?: number } = { open: 0, wide: 0.4 };
+          let mouth: { open: number; wide: number; energy?: number; phrase?: number; beat?: number; op?: (i: number) => number } = { open: 0, wide: 0.4, op: OPEN };
           if (speaking) {
             // lips lead the sound by ~1 frame (anticipation), tiny values gated to a closed mouth
             const n = envAt(ctx.f + 1);
             const c = envAt(ctx.f);
-            const o = n.open * 0.6 + c.open * 0.4;
-            mouth = { open: o < 0.06 ? 0 : o, wide: n.wide * 0.6 + c.wide * 0.4, ...speechFx(ctx.f) };
+            const o = n.open * 0.55 + c.open * 0.45;
+            mouth = { open: o < 0.05 ? 0 : o, wide: n.wide * 0.6 + c.wide * 0.4, ...speechFx(ctx.f), op: OPEN };
           }
           const res = (h?: HandFn): HandSpec | undefined => (h ? (typeof h === 'function' ? h(ctx) : h) : undefined);
           const hands = a.hands ? { l: res(a.hands.l), r: res(a.hands.r) } : undefined;
@@ -192,8 +192,11 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
           const bodyDx = noise(tt * 0.33 + sd, sd + 5) * 8 * sw;
           const bodyDy = (Math.sin(tt * 1.7 + sd) * 1.6 - (speaking ? fx.beat * 6 : 0) + (speaking ? fx.energy * 3 : 0)) * sw;
           const bodyScale = 1 + (speaking ? fx.energy * 0.012 : 0) * sw;
+          // ── "settle": someone who just walked in eases into place instead of snapping ──
+          const settle = clamp(ctx.lf / 12);
+          const ease = 1 - Math.pow(1 - settle, 3);
           const x = a.x + (a.dx?.(ctx) ?? 0) + bodyDx;
-          const y = (a.y ?? 430) + (a.dy?.(ctx) ?? 0) + bodyDy;
+          const y = (a.y ?? 430) + (a.dy?.(ctx) ?? 0) * ease + bodyDy;
           const emo0 = resolveEmo(a.emo, ctx.lf, ctx.dur);
           const emoLive: Emo = {
             ...emo0,
