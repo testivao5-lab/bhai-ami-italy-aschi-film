@@ -187,7 +187,7 @@ SHOTS['01.14'] = [kitchenSeg([kitchenCall({ emo: 'worried', turn: -0.3, look: 'c
 SHOTS['01.15'] = [roomSeg([rafiCall({ emo: 'softSmile', look: 'cam' })], cam(RX + 40, 470, 2.3, RX + 40, 470, 2.4))];
 SHOTS['01.16'] = [kitchenSeg([kitchenCall({ emo: kf([0, 'worried'], [0.5, 'hurt']), look: { x: 0, y: 0.5 } })], kc(3.8, 4.4, 465), { blurBg: 7 })];
 SHOTS['01.17'] = [
-  kitchenSeg([{ who: 'manager', x: 1290, y: 450, s: 1.12, turn: -0.5, emo: 'busy', look: { x: -0.8, y: 0 }, hands: { r: (c: Ctx) => ({ x: 200 + Math.sin(c.f * 0.5) * 16, y: 140 + Math.cos(c.f * 0.5) * 30, grip: 'open' }), l: { x: -165, y: 250, grip: 'point' } } }], cam(1440, 600, 3.0, 1380, 540, 2.2), { until: 0.45 }),
+  kitchenSeg([{ who: 'manager', x: 1290, y: 450, s: 1.12, turn: -0.5, emo: 'busy', look: { x: -0.8, y: 0 }, hands: { r: (c: Ctx) => ({ x: 200 + Math.sin(c.f * 0.5) * 16, y: 140 + Math.cos(c.f * 0.5) * 30, grip: 'open' }), l: { x: -165, y: 250, grip: 'point' } } }], cam(1440, 600, 3.0, 1380, 540, 2.2), { until: 0.72 }),
   kitchenSeg([kitchenCall({ emo: 'worried', turn: 0.35, look: { x: 0.9, y: 0 } })], kc(2.0, 2.2, 480)),
 ];
 SHOTS['01.18'] = [
@@ -409,7 +409,7 @@ SHOTS['04.10'] = [
 ];
 SHOTS['04.11'] = [maaSeg([maaCall({ emo: kf([0, 'shock'], [0.4, 'sad']), speak: false, look: { x: 0.1, y: 0.4 } })], cam(MX + 30, 480, 3.0, MX + 30, 480, 3.4))];
 SHOTS['04.12'] = [maaSeg([maaCall({ emo: 'hurt', look: 'cam' })], cam(MX + 30, 480, 2.5, MX + 30, 480, 2.7))];
-SHOTS['04.13'] = [flatSeg([anwarNight({ emo: kf([0, 'sad'], [0.4, 'tearful']), turn: (c: Ctx) => -0.2 + 0.9 * smooth((c.p - 0.15) / 0.3), look: (c: Ctx) => ({ x: 0.6, y: 0.4 }) })], cam(AX, 490, 2.6, AX, 490, 2.9), true)];
+SHOTS['04.13'] = [flatSeg([anwarNight({ emo: kf([0, 'sad'], [0.7, 'wet']), turn: (c: Ctx) => -0.2 + 0.9 * smooth((c.p - 0.15) / 0.3), look: (c: Ctx) => ({ x: 0.6, y: 0.4 }) })], cam(AX, 490, 2.6, AX, 490, 2.9), true)];
 SHOTS['04.14'] = [maaSeg([maaCall({ emo: kf([0, 'warm'], [0.3, 'tearful']), look: { x: 0.1, y: 0.1 } })], cam(MX + 30, 490, 2.1, MX + 30, 480, 2.5))];
 SHOTS['04.15'] = [
   flatSeg(
@@ -461,10 +461,10 @@ SHOTS['05.10'] = [
 SHOTS['05.11'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: 'worried', look: (c: Ctx) => ({ x: 0, y: c.p < 0.5 ? 0.9 : 0.1 }), glow: glowBlue }], cam(RX, 480, 2.4, RX, 480, 2.6), { screen: pipOf(pipAnwar({ emo: 'sad', speak: false })) })];
 SHOTS['05.12'] = [flatSeg([{ who: 'anwar', x: AX, y: 450, emo: kf([0, 'sad'], [0.2, 'shock']), look: 'cam', glow: glowBlue }], cam(AX, 480, 2.8, AX, 480, 3.0), false, { screen: pipOf(pipRafi({ emo: 'worried', speak: false })) })];
 SHOTS['05.13'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: 'worried', look: { x: 0, y: 0.4 }, glow: glowBlue }], cam(RX, 480, 2.4, RX, 480, 2.6), { screen: pipOf(pipAnwar({ emo: 'shock', speak: false })) })];
-SHOTS['05.14'] = [flatSeg([{ who: 'anwar', x: AX, y: 450, emo: kf([0, 'shock'], [0.5, 'firm']), look: { x: 0, y: 0.2 }, glow: glowBlue, speak: false }], cam(AX, 470, 3.5, AX, 470, 3.9), false)];
+SHOTS['05.14'] = [flatSeg([{ who: 'anwar', x: AX, y: 450, emo: kf([0, 'hurt'], [0.35, 'firm']), look: { x: 0, y: 0.2 }, glow: glowBlue, speak: false }], cam(AX, 470, 3.5, AX, 470, 3.9), false)];
 SHOTS['05.15'] = [
-  flatSeg([{ who: 'anwar', x: AX, y: 450, emo: 'firm', look: 'cam', glow: glowBlue }], cam(AX, 480, 2.5, AX, 480, 2.9), false, { until: 0.45, screen: pipOf(pipRafi({ emo: 'hurt', speak: false })) }),
-  roomSeg([{ who: 'rafi', x: RX, y: 450, emo: kf([0, 'hurt'], [0.6, 'worried']), look: 'cam', glow: glowBlue, speak: false }], cam(RX, 480, 2.4, RX, 480, 2.6), { until: 0.6, screen: pipOf(pipAnwar({ emo: 'firm' })) }),
+  flatSeg([{ who: 'anwar', x: AX, y: 450, emo: 'firm', look: 'cam', glow: glowBlue }], cam(AX, 480, 2.5, AX, 480, 2.9), false, { until: 0.6, screen: pipOf(pipRafi({ emo: 'hurt', speak: false })) }),
+  roomSeg([{ who: 'rafi', x: RX, y: 450, emo: kf([0, 'hurt'], [0.6, 'worried']), look: 'cam', glow: glowBlue, speak: false }], cam(RX, 480, 2.4, RX, 480, 2.6), { until: 0.7, screen: pipOf(pipAnwar({ emo: 'firm' })) }),
   flatSeg([{ who: 'anwar', x: AX, y: 450, emo: kf([0, 'firm'], [0.6, 'warm']), look: 'cam', glow: glowBlue }], cam(AX, 480, 2.8, AX, 480, 2.5), false, { screen: pipOf(pipRafi({ emo: 'worried', speak: false })) }),
 ];
 SHOTS['05.16'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: kf([0, 'wet'], [0.5, 'hurt']), look: 'cam', glow: glowBlue }], cam(RX, 480, 3.4, RX, 480, 3.8), { screen: pipOf(pipAnwar({ emo: 'sad', speak: false })) })];
@@ -527,10 +527,10 @@ SHOTS['06.10'] = [evRoom([rafiSit({ emo: kf([0, 'firm'], [0.5, 'softSmile']), tu
 SHOTS['06.11'] = [
   evRoom(
     [
-      rafiSit({ emo: 'closed', dy: (c) => easeInOut(c.p * 3) * 70, turn: 0.3, look: { x: 0, y: 0.5 } }),
-      maaSit({ x: 1290, emo: 'warm', turn: -0.4, look: { x: -0.8, y: 0.7 }, hands: { l: (c: Ctx) => ({ x: -128 + Math.sin(c.f * 0.12) * 8, y: lerp(260, -50, easeInOut(c.p * 2.5)), grip: 'open', rot: 0 }), r: { x: 110, y: 345, grip: 'rest' } } }),
+      rafiSit({ z: 2, emo: 'closed', dy: (c) => easeInOut(c.p * 3) * 100, turn: 0.3, look: { x: 0, y: 0.5 } }),
+      maaSit({ z: 1, x: 1340, emo: 'warm', turn: -0.4, look: { x: -0.8, y: 0.7 }, hands: { l: (c: Ctx) => ({ x: lerp(-120, -178, easeInOut(c.p * 2.2)) + Math.sin(c.f * 0.2) * 5, y: lerp(260, -38, easeInOut(c.p * 2.2)) + Math.sin(c.f * 0.2) * 5 * smooth(c.p * 2 - 0.8), grip: 'open', rot: 70 }), r: { x: 110, y: 345, grip: 'rest' } } }),
     ],
-    cam(1220, 500, 1.9, 1220, 480, 2.2)
+    cam(1240, 500, 1.8, 1245, 470, 2.1)
   ),
 ];
 

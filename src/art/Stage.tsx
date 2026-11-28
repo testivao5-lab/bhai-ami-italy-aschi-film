@@ -101,16 +101,32 @@ export const envAt = (f: number) => {
   return { open: e[0] / 100, wide: e[1] / 100 };
 };
 
+const OPEN = (f: number) => ((envelope as number[][])[Math.max(0, Math.min(envelope.length - 1, f))]?.[0] ?? 0) / 100;
+/** speech energy descriptors derived from the real audio envelope (drive nods, brows, gestures) */
+export const speechFx = (f: number) => {
+  let e = 0;
+  for (let k = -5; k <= 5; k++) e += OPEN(f + k);
+  e /= 11;
+  let ph = 0;
+  for (let k = -24; k <= 24; k += 3) ph += OPEN(f + k);
+  ph /= 17;
+  let pr = 0;
+  for (let k = 1; k <= 9; k++) pr += OPEN(f - k);
+  pr /= 9;
+  return { energy: e, phrase: ph, beat: clamp((OPEN(f + 1) - pr) / 0.5) };
+};
+
 export const camTransform = (cam: Cam, p: number, f: number) => {
   const k = cam.ease === 'lin' ? p : cam.ease === 'out' ? 1 - Math.pow(1 - p, 2.2) : easeInOut(p);
   const x = cam.x + ((cam.x1 ?? cam.x) - cam.x) * k;
   const y = cam.y + ((cam.y1 ?? cam.y) - cam.y) * k;
   const z = cam.z + ((cam.z1 ?? cam.z) - cam.z) * k;
   const sh = cam.shake ?? 1;
-  const dx = noise(f / 38, 11) * 3.5 * sh;
-  const dy = noise(f / 44, 5) * 2.8 * sh;
-  const rot = noise(f / 70, 2) * 0.12 * sh;
-  return `translate(${W / 2 + dx} ${H / 2 + dy}) rotate(${rot}) scale(${z}) translate(${-x} ${-y})`;
+  const dx = noise(f / 30, 11) * 5 * sh + noise(f / 9, 4) * 0.9 * sh;
+  const dy = noise(f / 36, 5) * 4 * sh + noise(f / 8, 6) * 0.8 * sh;
+  const rot = noise(f / 60, 2) * 0.18 * sh;
+  const br = 1 + Math.sin(f / 47) * 0.004 * sh; // slow camera 'breathing'
+  return `translate(${W / 2 + dx} ${H / 2 + dy}) rotate(${rot}) scale(${z * br}) translate(${-x} ${-y})`;
 };
 
 const GradeLayer: React.FC<{ g: Grade; uid: string }> = ({ g, uid }) => {
@@ -145,7 +161,14 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
           const lookRaw = a.look;
           const look = lookRaw === 'cam' || !lookRaw ? { x: 0, y: 0 } : typeof lookRaw === 'function' ? lookRaw(ctx) : lookRaw;
           const speaking = a.speak ?? (ctx.speaker !== null && a.who === ctx.speaker);
-          const mouth = speaking ? envAt(ctx.f) : { open: 0, wide: 0.4 };
+          let mouth: { open: number; wide: number; energy?: number; phrase?: number; beat?: number } = { open: 0, wide: 0.4 };
+          if (speaking) {
+            // lips lead the sound by ~1 frame (anticipation), tiny values gated to a closed mouth
+            const n = envAt(ctx.f + 1);
+            const c = envAt(ctx.f);
+            const o = n.open * 0.6 + c.open * 0.4;
+            mouth = { open: o < 0.06 ? 0 : o, wide: n.wide * 0.6 + c.wide * 0.4, ...speechFx(ctx.f) };
+          }
           const res = (h?: HandFn): HandSpec | undefined => (h ? (typeof h === 'function' ? h(ctx) : h) : undefined);
           const hands = a.hands ? { l: res(a.hands.l), r: res(a.hands.r) } : undefined;
           const s = a.s ?? 1;

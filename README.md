@@ -7,6 +7,7 @@ Everything is a pure function of the frame number, driven by the real narration 
 | Path | Purpose |
 |---|---|
 | `public/audio.wav` | Original narration/dialogue audio (11 min 02 s) |
+| `public/final_audio.wav` | Narration + very quiet SFX/ambience (built by `tools/mix_audio.py`, used by the video) |
 | `docs/source/` | Source documents: Script, Audio-first Screenplay & Storyboard, Animation Bible, Master Bible, Blueprint |
 | `src/data/timeline.json` | **128 shots** from the storyboard, each aligned to the audio (frames @30fps) + caption phrases |
 | `src/data/envelope.json` | Per-frame mouth-open / mouth-width curves extracted from the audio → lip-sync |
@@ -27,3 +28,9 @@ Everything is a pure function of the frame number, driven by the real narration 
 * Change a shot → edit its entry in `src/shots.tsx` (e.g. `SHOTS['05.15']`), commit, re-run the workflow.
 * Re-time shots → edit `from`/`dur` in `src/data/timeline.json`.
 * Local preview: `npm i && npm run dev` (Remotion Studio).
+
+## Quality tooling
+* `node tools/audit.mjs` – who is on screen vs who is speaking, per shot.
+* `node tools/frames.mjs out 0.34 speech` + `python3 tools/sheet2.py out sheet 4 4` – contact sheets of every shot.
+* `node tools/strip.mjs out startFrame step count` – motion strip.
+* See `docs/AUDIT.md` for the audit log.

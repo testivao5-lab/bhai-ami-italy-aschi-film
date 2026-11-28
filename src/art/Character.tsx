@@ -1,5 +1,5 @@
 import React from 'react';
-import { clamp, lerp, noise, shade, smooth, Vec } from './util';
+import { clamp, lerp, noise, rand, shade, smooth, Vec } from './util';
 
 // ───────────────────────────── Types ─────────────────────────────
 export type Who = 'anwar' | 'rafi' | 'maa' | 'naim' | 'sohel' | 'manager';
@@ -60,7 +60,7 @@ export interface CharProps {
   uid: string;
   f: number;
   emo: Emo;
-  mouth: { open: number; wide: number };
+  mouth: { open: number; wide: number; energy?: number; phrase?: number; beat?: number };
   turn?: number; // -1 looks left … 1 looks right (head turn)
   look?: Vec; // gaze offset, -1…1
   hands?: { l?: HandSpec; r?: HandSpec };
@@ -75,7 +75,7 @@ export interface CharProps {
 interface Spec {
   skin: string;
   hair: string;
-  hairStyle: 'short' | 'quiff' | 'bun' | 'slick' | 'crop';
+  hairStyle: 'short' | 'quiff' | 'bun' | 'slick' | 'crop' | 'fringe' | 'wavy';
   outfit: 'apron' | 'shirt' | 'saree' | 'tshirt' | 'chef';
   top: string;
   accent: string;
@@ -88,14 +88,24 @@ interface Spec {
   headW?: number;
   eye?: string;
   lips?: string;
+  jaw?: number; // lower-face width multiplier
+  eyeSc?: number;
+  browThick?: number;
+  nose?: number;
+  glasses?: string;
+  beard?: boolean;
 }
 
 const SPECS: Record<Who, Spec> = {
-  anwar: { skin: '#c68c60', hair: '#14100d', hairStyle: 'short', outfit: 'apron', top: '#2f3138', accent: '#1d1e23', sleeve: 0.34, bags: true, stubble: 0.22, eye: '#2a1a10' },
-  rafi: { skin: '#cd9564', hair: '#15110e', hairStyle: 'quiff', outfit: 'shirt', top: '#3f7f89', accent: '#2f636c', sleeve: 0.5, eye: '#2a1a10' },
+  // Anwar — ~32, worn-out dishwasher: heavy brows, bags, stubble, strong jaw, charcoal apron
+  anwar: { skin: '#c68c60', hair: '#14100d', hairStyle: 'short', outfit: 'apron', top: '#2f3138', accent: '#1d1e23', sleeve: 0.34, bags: true, stubble: 0.26, eye: '#2a1a10', headW: 1.03, jaw: 1.06, browThick: 1.3, nose: 1.12, eyeSc: 0.96 },
+  // Rafi — ~22, slim bright-eyed kid brother: narrow face, swept fringe, thin brows, olive panjabi
+  rafi: { skin: '#d49c6c', hair: '#1a120d', hairStyle: 'fringe', outfit: 'shirt', top: '#6e7d38', accent: '#566329', sleeve: 0.5, eye: '#2a1a10', headW: 0.92, jaw: 0.86, browThick: 0.78, nose: 0.88, eyeSc: 1.1 },
   maa: { skin: '#bd8458', hair: '#2b2526', hairStyle: 'bun', outfit: 'saree', top: '#8c2f3b', accent: '#d8b05a', sleeve: 0.4, wrinkles: true, grey: true, eye: '#2a1a10', lips: '#8c4a3c' },
-  naim: { skin: '#b67e53', hair: '#12100e', hairStyle: 'crop', outfit: 'tshirt', top: '#6c7482', accent: '#565d69', sleeve: 0.34, stubble: 0.5, eye: '#2a1a10' },
-  sohel: { skin: '#d19b6a', hair: '#1a130f', hairStyle: 'quiff', outfit: 'shirt', top: '#bd7a3c', accent: '#97592a', sleeve: 0.45, eye: '#2a1a10' },
+  // Naim — heavy full beard, round broad face, grey tee
+  naim: { skin: '#b07a50', hair: '#12100e', hairStyle: 'crop', outfit: 'tshirt', top: '#6c7482', accent: '#565d69', sleeve: 0.34, beard: true, mustache: true, eye: '#2a1a10', headW: 1.11, jaw: 1.12, browThick: 1.35, nose: 1.05 },
+  // Sohel — cheerful round-glasses friend, wavy volume hair, orange shirt
+  sohel: { skin: '#d9a373', hair: '#1c140f', hairStyle: 'wavy', outfit: 'shirt', top: '#c9812f', accent: '#97592a', sleeve: 0.45, eye: '#2a1a10', headW: 1.05, jaw: 0.98, glasses: '#1b1b22', eyeSc: 0.94, nose: 0.95 },
   manager: { skin: '#e0ab84', hair: '#1b1612', hairStyle: 'slick', outfit: 'chef', top: '#f2efe9', accent: '#b8352f', sleeve: 0.5, mustache: true, headW: 1.07, eye: '#3b2a1c' },
 };
 
@@ -143,25 +153,37 @@ const Hand: React.FC<{ spec: HandSpec; skin: string; ang: number; side: 1 | -1 }
 };
 
 const Arm: React.FC<{ S: Vec; T: Vec; side: 1 | -1; skin: string; sleeve: string; sleeveLen: number; hand: HandSpec }> = ({ S, T, side, skin, sleeve, sleeveLen, hand }) => {
-  const L1 = 138;
-  const L2 = 126;
+  let L1 = 138;
+  let L2 = 126;
   const dx = T.x - S.x;
   const dy = T.y - S.y;
-  const d = clamp(Math.hypot(dx, dy), 30, L1 + L2 - 3);
-  const ux = dx / Math.hypot(dx, dy) || 0;
-  const uy = dy / Math.hypot(dx, dy) || 1;
-  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
-  const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-  const px = S.x + ux * a;
-  const py = S.y + uy * a;
-  const c1 = { x: px - uy * h, y: py + ux * h };
-  const c2 = { x: px + uy * h, y: py - ux * h };
-  const score = (c: Vec) => side * (c.x - S.x) * 0.7 + (c.y - S.y) * 0.5;
-  const E = score(c1) > score(c2) ? c1 : c2;
-  const W = { x: S.x + ux * d, y: S.y + uy * d };
+  const dist0 = Math.hypot(dx, dy);
+  let E: Vec;
+  let W: Vec;
+  const phoneUp = (hand.grip === 'phone' && T.y < S.y + 110) || (dist0 < 175 && T.y < S.y + 40);
+  if (phoneUp) {
+    // hand at the ear: elbow drops down and tucks in (upper arm foreshortened) – no chicken-wing
+    W = { x: T.x, y: T.y };
+    E = { x: T.x + side * 26 + (S.x - T.x) * 0.1, y: Math.max(T.y + 128, S.y + 60) };
+    L1 = Math.hypot(E.x - S.x, E.y - S.y);
+    L2 = Math.hypot(W.x - E.x, W.y - E.y);
+  } else {
+    const d = clamp(dist0, 30, L1 + L2 - 3);
+    const ux = dx / dist0 || 0;
+    const uy = dy / dist0 || 1;
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const px = S.x + ux * a;
+    const py = S.y + uy * a;
+    const c1 = { x: px - uy * h, y: py + ux * h };
+    const c2 = { x: px + uy * h, y: py - ux * h };
+    // prefer the elbow that points down and slightly outward
+    const score = (c: Vec) => side * (c.x - S.x) * 0.35 + (c.y - S.y) * 0.9;
+    E = score(c1) > score(c2) ? c1 : c2;
+    W = { x: S.x + ux * d, y: S.y + uy * d };
+  }
   const fore = Math.atan2(W.y - E.y, W.x - E.x);
   const ang = (fore * 180) / Math.PI - 90;
-  // sleeve end along S→E→W polyline
   const total = L1 + L2;
   const dist = sleeveLen * total;
   let sx: number, sy: number;
@@ -197,6 +219,10 @@ const hairFront = (style: Spec['hairStyle']) => {
       return 'M -100 -14 C -112 -116 -56 -148 0 -148 C 58 -148 112 -116 100 -14 C 98 -50 86 -72 66 -84 C 30 -78 -30 -80 -66 -84 C -88 -70 -98 -44 -100 -14 Z';
     case 'slick':
       return 'M -99 -18 C -112 -108 -58 -146 0 -146 C 58 -146 112 -108 99 -18 C 97 -52 88 -74 66 -90 C 30 -100 -30 -100 -66 -90 C -88 -74 -97 -52 -99 -18 Z';
+    case 'fringe':
+      return 'M -105 0 C -128 -124 -62 -174 6 -176 C 76 -176 128 -124 105 0 C 103 -30 98 -54 88 -70 C 64 -58 34 -62 8 -80 C -2 -54 -34 -44 -62 -50 C -84 -44 -98 -26 -105 0 Z';
+    case 'wavy':
+      return 'M -110 -4 C -138 -108 -84 -178 -22 -178 C 14 -196 100 -172 110 -4 C 106 -40 96 -66 72 -80 C 52 -64 22 -74 2 -92 C -28 -68 -72 -70 -110 -4 Z';
     case 'bun':
     default:
       return 'M -100 -6 C -112 -112 -56 -150 0 -150 C 56 -150 112 -112 100 -6 C 96 -40 84 -66 56 -86 C 34 -94 10 -92 0 -90 C -10 -92 -34 -94 -56 -86 C -84 -66 -96 -40 -100 -6 Z';
@@ -212,38 +238,47 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
       : base;
   const t = f / 30;
   const breath = Math.sin(t * 2.1 + seed);
-  const speaking = mouth.open > 0.05;
-  const bobY = breath * 1.6 + mouth.open * 2.4 * sway + noise(t * 0.8, seed) * 1.5 * sway;
-  const bobX = noise(t * 0.55 + 4, seed) * 2.5 * sway;
-  const headRot = emo.tilt + noise(t * 0.7 + 9, seed) * 1.6 * sway + (speaking ? noise(t * 3.2, seed + 3) * 1.4 : 0) - turn * 3;
+  const en = mouth.energy ?? 0;
+  const bt = mouth.beat ?? 0;
+  const phr = mouth.phrase ?? 0;
+  const speaking = mouth.open > 0.05 || en > 0.14;
+  const asleep = emo.lid > 0.9;
+  const nodSpeak = speaking ? bt * 5.5 + en * 3.2 : 0;
+  const nodListen = !speaking && !asleep ? Math.pow(Math.max(0, Math.sin(t * 0.83 + seed * 2.7)), 10) * 5 + Math.pow(Math.max(0, Math.sin(t * 1.37 + seed * 1.3)), 14) * 3 : 0;
+  const bobY = breath * 1.9 + noise(t * 0.8, seed) * 2 * sway + (nodSpeak + nodListen) * sway;
+  const bobX = noise(t * 0.55 + 4, seed) * 4.5 * sway + (speaking ? noise(t * 1.7 + 2, seed) * 3 * en * sway : 0);
+  const headRot = emo.tilt + noise(t * 0.7 + 9, seed) * 2.2 * sway + (speaking ? noise(t * 2.6, seed + 3) * 2.6 * en + (seed % 2 ? 1 : -1) * bt * 2.2 : Math.sin(t * 0.5 + seed) * 0.8 * sway) - turn * 3;
   const slump = emo.slump * 11;
   // blink — deterministic
   const period = 96 + ((seed * 37) % 41);
   const ph = (f + seed * 23) % period;
-  const blinkAmt = ph < 6 ? Math.sin((ph / 6) * Math.PI) : 0;
+  const blinkAmt = ph < 4 ? Math.sin((ph / 4) * Math.PI) : 0;
   const lid = clamp(Math.max(emo.lid, blinkAmt));
   // face geometry
   const hw = (sp.headW ?? 1) * (child ? 0.86 : 1);
   const turnX = turn * 17;
-  const eyeSc = child ? 1.22 : 1;
+  const eyeSc = (child ? 1.22 : 1) * (sp.eyeSc ?? 1);
   const eyeRy = 13.5 * emo.eyeOpen * eyeSc;
   const eyeRx = 20 * eyeSc;
   const ex = 37;
   const ey = -4;
-  const gx = clamp(look.x) * 7.5 + turn * 3;
-  const gy = clamp(look.y) * 5;
+  const sIdx = Math.floor(t * (speaking ? 2.6 : 1.5) + seed * 3.1);
+  const gx = clamp(look.x) * 7.5 + turn * 3 + (rand(sIdx, seed) - 0.5) * 5;
+  const gy = clamp(look.y) * 5 + (rand(sIdx, seed + 9) - 0.5) * 3;
   // brows
-  const browBase = -37 - emo.browY * 11 - (emo.eyeOpen - 1) * 14;
+  const browYe = emo.browY + (speaking ? bt * 0.55 + en * 0.12 : 0);
+  const browBase = -37 - browYe * 11 - (emo.eyeOpen - 1) * 14;
   const inY = browBase - emo.browIn * 10;
   const outY = browBase + emo.browIn * 4 + 2;
-  const browW = who === 'manager' ? 9 : 7.5;
+  const browW = (who === 'manager' ? 9 : 7.5) * (sp.browThick ?? 1);
   // mouth
   const open = clamp(mouth.open * 0.95 + emo.mouthBase);
-  const w = 25 + mouth.wide * 9 + emo.smile * 9 - (open > 0.5 ? 2 : 0);
+  const wd = clamp(mouth.wide);
+  const w = (open > 0.07 ? 17 + wd * 19 : 25 + wd * 9) + emo.smile * 9 - (open > 0.5 ? 2 : 0);
   const my = 74;
   const corner = my - emo.smile * 13 + (emo.smile < 0 ? 0 : 0);
   const upY = my - 5 - open * 4 + emo.smile * 1.5;
-  const lowY = my + 5 + open * 38;
+  const lowY = my + 5 + open * (30 + (1 - wd) * 14);
   const mouthPath = `M ${-w} ${corner} Q ${-w / 2} ${upY - 1} 0 ${upY} Q ${w / 2} ${upY - 1} ${w} ${corner} Q ${w / 2} ${lowY} 0 ${lowY + 3} Q ${-w / 2} ${lowY} ${-w} ${corner} Z`;
   const closedPath = `M ${-w} ${corner} Q ${-w / 2} ${my + 3 - emo.smile * 6} 0 ${my + 2 - emo.smile * 4} Q ${w / 2} ${my + 3 - emo.smile * 6} ${w} ${corner}`;
   const skin = sp.skin;
@@ -255,14 +290,26 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const gradFace = `${uid}-gf`;
   const gradGlow = `${uid}-gg`;
   const shoulderY = 150;
-  const S_l: Vec = { x: -102, y: shoulderY + 14 + slump * 0.5 };
-  const S_r: Vec = { x: 102, y: shoulderY + 14 + slump * 0.5 };
-  const idleL: HandSpec = { x: -168 + noise(t * 0.4, seed) * 5, y: 395 + breath * 3, grip: 'rest' };
-  const idleR: HandSpec = { x: 168 + noise(t * 0.4 + 7, seed) * 5, y: 395 + breath * 3, grip: 'rest' };
-  const hl = hands?.l ?? idleL;
-  const hr = hands?.r ?? idleR;
+  const shr = speaking ? bt * 4 : 0;
+  const S_l: Vec = { x: -102, y: shoulderY + 14 + slump * 0.5 - shr };
+  const S_r: Vec = { x: 102, y: shoulderY + 14 + slump * 0.5 - shr };
+  const gA = speaking || phr > 0.12 ? clamp(phr * 2.3) : 0;
+  const dom = seed % 2 === 0 ? 1 : -1;
+  const gest = (side: 1 | -1): HandSpec => {
+    const a = gA * (side === dom ? 1 : 0.4);
+    return {
+      x: side * (168 + a * 34) + noise(t * 0.9 + side * 5, seed + 1) * (7 + 22 * a),
+      y: 395 + breath * 3 - a * (150 + bt * 40) + noise(t * 1.3 + side * 3, seed + 2) * (4 + 30 * a),
+      grip: 'rest',
+    };
+  };
+  const nearEar = (h: HandSpec) => h.grip === 'phone' && h.y < 220;
+  const wob = (h: HandSpec): HandSpec => (nearEar(h) ? { ...h, x: h.x + noise(t * 0.7, seed) * 2.5, y: h.y + noise(t * 0.9 + 3, seed) * 2.5 + (nodSpeak + nodListen) * 0.7 } : h);
+  const hl = wob(hands?.l ?? gest(-1));
+  const hr = wob(hands?.r ?? gest(1));
   const torsoSc = child ? 0.82 : 1;
-  const headPath = 'M -92 -12 C -94 -102 -52 -126 0 -126 C 52 -126 94 -102 92 -12 C 91 56 56 118 0 124 C -56 118 -91 56 -92 -12 Z';
+  const jw = sp.jaw ?? 1;
+  const headPath = `M -92 -12 C -94 -102 -52 -126 0 -126 C 52 -126 94 -102 92 -12 C ${91 * jw} 56 ${56 * jw} 118 0 124 C ${-56 * jw} 118 ${-91 * jw} 56 -92 -12 Z`;
 
   return (
     <g>
@@ -285,7 +332,7 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
       </defs>
 
       {/* ───── body (breathing) ───── */}
-      <g transform={`translate(0 ${slump * 0.35}) scale(${torsoSc} ${(1 + breath * 0.008) * torsoSc})`} style={{ transformOrigin: '0px 130px' }}>
+      <g transform={`translate(${bobX * 0.8} ${slump * 0.35 + shr * 0.4}) rotate(${headRot * 0.18} 0 420) scale(${torsoSc} ${(1 + breath * 0.012 + en * 0.004) * torsoSc})`} style={{ transformOrigin: '0px 130px' }}>
         {!noArms && <Arm S={S_l} T={{ x: hl.x, y: hl.y }} side={-1} skin={skin} sleeve={sp.outfit === 'saree' ? '#e9dcc0' : sp.top} sleeveLen={sp.sleeve} hand={hl} />}
         <Torso sp={sp} skin={skin} uid={uid} />
         {!noArms && <Arm S={S_r} T={{ x: hr.x, y: hr.y }} side={1} skin={skin} sleeve={sp.outfit === 'saree' ? '#e9dcc0' : sp.top} sleeveLen={sp.sleeve} hand={hr} />}
@@ -377,20 +424,39 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
                 </g>
               );
             })}
+            {sp.glasses && (
+              <g stroke={sp.glasses} strokeWidth={4.5} fill="none">
+                <circle cx={-ex} cy={ey} r={eyeRx + 10} fill="#fff" fillOpacity={0.07} />
+                <circle cx={ex} cy={ey} r={eyeRx + 10} fill="#fff" fillOpacity={0.07} />
+                <path d={`M ${-ex + eyeRx + 10} ${ey - 4} Q 0 ${ey - 14} ${ex - eyeRx - 10} ${ey - 4}`} />
+                <path d={`M ${-ex - eyeRx - 10} ${ey} L -97 ${ey - 5}`} />
+                <path d={`M ${ex + eyeRx + 10} ${ey} L 97 ${ey - 5}`} />
+                <path d={`M ${-ex - 14} ${ey - 15} Q ${-ex - 4} ${ey - 20} ${-ex + 10} ${ey - 16}`} stroke="#fff" strokeOpacity={0.35} strokeWidth={3} />
+              </g>
+            )}
             {/* brows */}
             <path d={`M ${-ex - 22} ${outY} Q ${-ex} ${(inY + outY) / 2 - 6} ${-ex + 21} ${inY}`} stroke={sp.hair} strokeWidth={browW} strokeLinecap="round" fill="none" />
             <path d={`M ${ex + 22} ${outY} Q ${ex} ${(inY + outY) / 2 - 6} ${ex - 21} ${inY}`} stroke={sp.hair} strokeWidth={browW} strokeLinecap="round" fill="none" />
             {/* nose */}
+            <g transform={`translate(0 20) scale(${sp.nose ?? 1}) translate(0 -20)`}>
             <path d={`M ${turn * 4} -2 C ${-4 + turn * 4} 22 -15 32 -10 38 C -5 44 5 44 10 38 C 14 32 4 22 ${5 + turn * 4} -2`} stroke={skinD} strokeWidth={3.2} fill="none" strokeLinecap="round" />
             <ellipse cx={-6 + turn * 3} cy={39} rx={3} ry={2} fill="#3a1e12" opacity={0.5} />
             <ellipse cx={6 + turn * 3} cy={39} rx={3} ry={2} fill="#3a1e12" opacity={0.5} />
             <ellipse cx={-3 + turn * 3} cy={24} rx={4} ry={9} fill={skinL} opacity={0.35} />
+            </g>
             {sp.wrinkles && (
               <>
                 <path d="M -34 52 Q -38 66 -30 80" stroke={skinD} strokeWidth={2.2} fill="none" opacity={0.7} />
                 <path d="M 34 52 Q 38 66 30 80" stroke={skinD} strokeWidth={2.2} fill="none" opacity={0.7} />
                 <path d="M -40 -64 Q 0 -70 40 -64 M -34 -76 Q 0 -80 34 -76" stroke={skinD} strokeWidth={2} fill="none" opacity={0.4} />
               </>
+            )}
+            {sp.beard && (
+              <g>
+                <path d="M -93 10 C -92 98 -52 136 0 138 C 52 136 92 98 93 10 C 78 40 62 52 48 64 C 30 52 -30 52 -48 64 C -62 52 -78 40 -93 10 Z" fill={sp.hair} opacity={0.94} />
+                <ellipse cx={0} cy={my + 3} rx={w + 15} ry={21 + open * 22} fill={skin} />
+                <path d={`M ${-w - 15} ${my - 6} Q 0 ${my - 24} ${w + 15} ${my - 6}`} stroke={sp.hair} strokeWidth={9} fill="none" strokeLinecap="round" />
+              </g>
             )}
             {/* mouth */}
             {open > 0.07 ? (

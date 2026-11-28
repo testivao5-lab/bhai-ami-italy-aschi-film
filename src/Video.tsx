@@ -4,7 +4,7 @@ import timeline from './data/timeline.json';
 import { SHOTS } from './shots';
 import { Ctx, Seg, StageView, speakerOf } from './art/Stage';
 import { FONT } from './art/ui';
-import { clamp } from './art/util';
+import { clamp, noise, rand } from './art/util';
 
 type Shot = (typeof timeline.shots)[number];
 
@@ -67,6 +67,9 @@ const splitPhrases = (t: string): string[] => {
     return [w.slice(0, half).join(' '), w.slice(half).join(' ')];
   });
 };
+const ALL_STARTS = timeline.shots.flatMap((s) => s.lines.map((l) => l.start)).sort((x, y) => x - y);
+// a caption never lingers into the next speaker's line (no wrong name-tag over the wrong face)
+const nextStart = (t: number) => ALL_STARTS.find((x) => x > t + 0.01) ?? 1e9;
 const CAPS: Cap[] = [];
 timeline.shots.forEach((s) => {
   s.lines.forEach((l) => {
@@ -75,7 +78,7 @@ timeline.shots.forEach((s) => {
     let t = l.start;
     ph.forEach((p, i) => {
       const d = ((l.end - l.start) * p.length) / total;
-      const end = i === ph.length - 1 ? l.end + 0.35 : t + d;
+      const end = i === ph.length - 1 ? Math.min(l.end + 0.3, Math.max(l.end, nextStart(l.start) - 0.05), (s.from + s.dur) / 30) : t + d;
       CAPS.push({ from: Math.round(t * 30), to: Math.round(end * 30), text: p, label: s.speaker });
       t += d;
     });
@@ -142,14 +145,33 @@ const Fades: React.FC = () => {
   return <AbsoluteFill style={{ background: '#000', opacity: o, pointerEvents: 'none' }} />;
 };
 
+// ───────────── ambient life: drifting dust motes + faint light breathing (all frame-driven) ─────────────
+const Dust: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      <svg width={1920} height={1080} style={{ position: 'absolute', left: 0, top: 0 }}>
+        {Array.from({ length: 28 }).map((_, i) => {
+          const sp = (0.25 + rand(i, 2) * 0.55) * (rand(i, 3) > 0.5 ? 1 : -1);
+          const x = (((rand(i, 1) * 1920 + f * sp + noise(f / 60 + i, i) * 40) % 1920) + 1920) % 1920;
+          const y = (((rand(i, 4) * 1080 - f * (0.15 + rand(i, 5) * 0.3) + noise(f / 50 + i, i + 9) * 30) % 1080) + 1080) % 1080;
+          return <circle key={i} cx={x} cy={y} r={1.4 + rand(i, 6) * 2.4} fill="#fff" opacity={0.04 + rand(i, 7) * 0.08} />;
+        })}
+        <rect width={1920} height={1080} fill="#fff" opacity={0.012 + 0.012 * (noise(f / 11, 3) * 0.5 + 0.5)} style={{ mixBlendMode: 'soft-light' }} />
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
 export const Main: React.FC = () => (
   <AbsoluteFill style={{ background: '#000' }}>
-    <Audio src={staticFile('audio.wav')} />
+    <Audio src={staticFile('final_audio.wav')} />
     {timeline.shots.map((s) => (
       <Sequence key={s.id} from={s.from} durationInFrames={Math.max(1, s.dur)} layout="none">
         <ShotView shot={s} />
       </Sequence>
     ))}
+    <Dust />
     <Captions />
     <Fades />
   </AbsoluteFill>
