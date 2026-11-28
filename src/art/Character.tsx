@@ -276,7 +276,7 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
           <stop offset="1" stopColor="#3a1405" stopOpacity="0.2" />
         </linearGradient>
         <radialGradient id={gradGlow} cx="0.5" cy="0.6" r="0.7">
-          <stop offset="0" stopColor={glow ?? '#fff'} stopOpacity="0.45" />
+          <stop offset="0" stopColor={glow ?? "#fff"} stopOpacity="0.17" />
           <stop offset="1" stopColor={glow ?? '#fff'} stopOpacity="0" />
         </radialGradient>
         <clipPath id={clipMouth}>
