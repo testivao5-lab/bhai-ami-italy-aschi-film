@@ -34,7 +34,7 @@ export const EMO = {
   busy: { smile: -0.25, browIn: -0.6, browY: 0.1, lid: 0, eyeOpen: 1.1, mouthBase: 0.05, blush: 0.15, tear: 0, tilt: 0, slump: 0 },
   sleep: { smile: 0.05, browIn: 0.2, browY: -0.2, lid: 0.96, eyeOpen: 1, mouthBase: 0, blush: 0, tear: 0, tilt: -2, slump: 1 },
   closed: { smile: 0.3, browIn: 0.4, browY: 0, lid: 0.96, eyeOpen: 1, mouthBase: 0, blush: 0.15, tear: 0, tilt: 3, slump: 0.6 },
-  wet: { smile: -0.45, browIn: 0.1, browY: -0.15, lid: 0.15, eyeOpen: 1.02, mouthBase: 0, blush: 0.2, tear: 0.7, tilt: 0, slump: 0.5 },
+  wet: { smile: -0.45, browIn: 0.1, browY: -0.15, lid: 0.15, eyeOpen: 1.02, mouthBase: 0, blush: 0.2, tear: 0.45, tilt: 0, slump: 0.5 },
   warm: { smile: 0.3, browIn: 0.5, browY: 0.1, lid: 0.15, eyeOpen: 1, mouthBase: 0, blush: 0.1, tear: 0, tilt: 2, slump: 0.1 },
 } satisfies Record<string, Emo>;
 export type EmoKey = keyof typeof EMO;

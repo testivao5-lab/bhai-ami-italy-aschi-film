@@ -399,13 +399,13 @@ SHOTS['04.04'] = [maaSeg([maaCall({ emo: kf([0, 'warm'], [0.4, 'happy']) })], ca
 SHOTS['04.05'] = [flatSeg([anwarNight({ emo: kf([0, 'tired'], [0.25, 'worried'], [0.6, 'sad']), look: (c: Ctx) => ({ x: -0.2, y: 0.2 + c.p * 0.7 }), turn: -0.25, speak: false })], cam(AX, 500, 2.2, AX, 480, 3.2), true)];
 SHOTS['04.06'] = [flatSeg([anwarNight({ emo: kf([0, 'sad'], [0.5, 'firm']), turn: -0.25, look: 'cam' })], cam(AX, 490, 2.6, AX, 490, 2.8), true)];
 SHOTS['04.07'] = [maaSeg([maaCall({ emo: 'worried' })], cam(MX + 30, 480, 2.4, MX + 30, 480, 2.6))];
-SHOTS['04.08'] = [flatSeg([anwarNight({ emo: kf([0, 'sad'], [0.5, 'tearful']), turn: -0.2, look: { x: -0.4, y: 0.7 } })], cam(AX, 480, 3.0, AX, 480, 3.3), true)];
+SHOTS['04.08'] = [flatSeg([anwarNight({ emo: kf([0, 'sad'], [0.5, 'wet']), turn: -0.2, look: { x: -0.4, y: 0.7 } })], cam(AX, 480, 3.0, AX, 480, 3.3), true)];
 SHOTS['04.09'] = [maaSeg([maaCall({ emo: kf([0, 'worried'], [0.3, 'shock']) })], cam(MX + 30, 480, 2.8, MX + 30, 480, 3.0))];
 SHOTS['04.10'] = [
-  flatSeg([anwarNight({ emo: 'tearful', turn: -0.2, look: { x: -0.3, y: 0.5 } })], cam(AX, 490, 2.5, AX, 490, 2.7), true, { until: 0.3 }),
+  flatSeg([anwarNight({ emo: 'wet', turn: -0.2, look: { x: -0.3, y: 0.5 } })], cam(AX, 490, 2.5, AX, 490, 2.7), true, { until: 0.3 }),
   kitchenSeg([kitchenAnwar({ speak: false, emo: 'tired' })], kc(1.5, 1.8), { until: 0.55 }),
   kitchenSeg([kitchenAnwar({ speak: false, emo: 'tired' })], cam(AK - 20, 800, 3.0, AK + 20, 790, 3.2), { until: 0.76, blurBg: 2 }),
-  flatSeg([anwarNight({ emo: kf([0, 'tearful'], [0.5, 'sad']), turn: -0.2, look: 'cam' })], cam(AX, 490, 2.7, AX, 490, 2.9), true),
+  flatSeg([anwarNight({ emo: kf([0, 'wet'], [0.5, 'sad']), turn: -0.2, look: 'cam' })], cam(AX, 490, 2.7, AX, 490, 2.9), true),
 ];
 SHOTS['04.11'] = [maaSeg([maaCall({ emo: kf([0, 'shock'], [0.4, 'sad']), speak: false, look: { x: 0.1, y: 0.4 } })], cam(MX + 30, 480, 3.0, MX + 30, 480, 3.4))];
 SHOTS['04.12'] = [maaSeg([maaCall({ emo: 'hurt', look: 'cam' })], cam(MX + 30, 480, 2.5, MX + 30, 480, 2.7))];
