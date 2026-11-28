@@ -45,3 +45,23 @@ Ambience ≈ −43 dBFS RMS, one-shots peak ≈ −26 dBFS, everything ducked ~6
 | 8 | SFX | `tools/mix_audio.py` re-run on the new cut points (ambience ≈ −43 dBFS, one-shots peak ≈ −26 dBFS). |
 
 Note: the supplied audio is a single TTS voice, and a few lines are very short in the recording (e.g. 02.12 "তোর ছোট ভাই?" ≈ 0.3 s). Lip-sync follows what is actually on the track.
+
+---
+
+# Audit pass 9 (screenplay alignment + framing)
+
+The supplied screenplay (`docs/source/screenplay.md`) is now the reference the film is checked against.
+
+| Gate | Command | What it proves |
+|------|---------|----------------|
+| Script | `python3 tools/audit_script.py` | all 128 shots carry the screenplay's speaker and its exact words (08.19 `সমাপ্ত` is printed on screen, not spoken) |
+| Cast | `node tools/audit_cast.mjs` | the mouth that moves is the speaker's, alone — no MISSING / SHUT / WRONG / DOUBLE |
+| Framing | `node tools/audit_frame.mjs` | the speaker's face is in frame and is not the smaller of the two faces; a silent listener parked on the axis is flagged |
+| Film | `python3 tools/audit_film.py` | 19,966 frames, envelope aligned, mouth-open 0.505 speaking / 0.007 silent |
+
+`tools/speaker_sheet.mjs` renders one mid-line still per speaking shot into `out/speakers/` — the contact sheet used to eyeball every line at once.
+
+Framing fixes found by the new gate:
+- **01.10** the dream two-shot had the listening brother further from camera and framed larger than the talking one → camera re-centred on Rafi, Anwar set back and lit down.
+- **01.17** the manager's head was cropped by the top of frame → camera pulled to a 2.7 end zoom.
+- **06.10** the middle segment was a reverse on Maa while Rafi's line was still playing (a silent face held the axis) → recut over Rafi's shoulder, so the face on screen is the face talking.
