@@ -121,14 +121,22 @@ const OUT = '#2b1a14';
 
 const Hand: React.FC<{ spec: HandSpec; skin: string; ang: number; side: 1 | -1 }> = ({ spec, skin, ang, side }) => {
   const grip = spec.grip ?? 'rest';
+  const OUT2 = '#3a2014';
   const dark = shade(skin, -0.25);
   if (grip === 'phone') {
     const r = spec.rot ?? 0;
+    // Held to the ear: the slab must sit just *above* the wrist, tucked against the head,
+    // and never hang down the chest (that was the "phone floating at the waist" bug).
+    const atEar = spec.y < 250;
+    const ph = atEar ? { w: 46, h: 96, oy: -96 } : { w: 58, h: 116, oy: -112 };
     return (
       <g transform={`translate(${spec.x} ${spec.y}) rotate(${r})`}>
-        <rect x={-29} y={-112} width={58} height={116} rx={9} fill="#16181d" stroke="#050607" strokeWidth={2} />
-        <rect x={-23} y={-106} width={20} height={20} rx={6} fill="#262a31" />
-        <circle cx={-13} cy={-96} r={5} fill="#0a0b0d" />
+        <g transform={atEar ? 'rotate(-24)' : undefined}>
+          <rect x={-ph.w / 2} y={ph.oy} width={ph.w} height={ph.h} rx={9} fill="#16181d" stroke="#050607" strokeWidth={2} />
+          <rect x={-ph.w / 2 + 6} y={ph.oy + 6} width={16} height={16} rx={5} fill="#262a31" />
+          <circle cx={-ph.w / 2 + 14} cy={ph.oy + 14} r={4} fill="#0a0b0d" />
+        </g>
+        {/* the hand wrapping the bottom of the phone */}
         <rect x={-26} y={-46} width={52} height={50} rx={16} fill={skin} stroke={OUT} strokeWidth={2.5} />
         {[-34, -24, -14].map((y) => (
           <path key={y} d={`M ${-24} ${y} Q 0 ${y + 4} ${24} ${y}`} stroke={dark} strokeWidth={2} fill="none" />
@@ -145,14 +153,30 @@ const Hand: React.FC<{ spec: HandSpec; skin: string; ang: number; side: 1 | -1 }
           <path d="M -17 14 Q 0 18 17 14 M -17 24 Q 0 28 17 24" stroke={dark} strokeWidth={2} fill="none" />
           <ellipse cx={-side * 20} cy={8} rx={8} ry={16} transform={`rotate(${-side * 20} ${-side * 20} 8)`} fill={skin} stroke={OUT} strokeWidth={2.5} />
         </>
-      ) : (
+      ) : grip === 'open' ? (
+        // open hand: palm + four fingers + a thumb that opposes — reads as a hand at any size
         <>
-          <path d="M -18 -6 L 18 -6 L 18 30 C 18 56 -18 56 -18 30 Z" fill={skin} stroke={OUT} strokeWidth={2.5} />
-          <path d="M -9 34 L -9 50 M 0 36 L 0 54 M 9 34 L 9 50" stroke={dark} strokeWidth={2} fill="none" strokeLinecap="round" />
+          <path d="M -20 -10 Q 0 -14 20 -10 L 21 22 Q 0 30 -21 22 Z" fill={skin} stroke={OUT2} strokeWidth={2.5} strokeLinejoin="round" />
+          {[-13, -4.5, 4.5, 13].map((x, i) => (
+            <g key={i}>
+              <rect x={x - 4.2} y={14 - Math.abs(i - 1.5) * 1.5} width={8.4} height={i === 1 || i === 2 ? 34 : 29} rx={4.2} fill={skin} stroke={OUT2} strokeWidth={2} />
+              <path d={`M ${x - 2} ${22} L ${x - 2} ${30 - Math.abs(i - 1.5) * 2}`} stroke={dark} strokeWidth={1.6} opacity={0.7} />
+            </g>
+          ))}
+          <path d={`M ${-side * 19} 4 Q ${-side * 34} 10 ${-side * 30} 26 Q ${-side * 24} 30 ${-side * 17} 22 Z`} fill={skin} stroke={OUT2} strokeWidth={2.2} strokeLinejoin="round" />
+          <path d="M -14 6 Q 0 10 14 6" stroke={dark} strokeWidth={1.8} fill="none" opacity={0.55} />
+        </>
+      ) : (
+        // relaxed / resting hand: soft palm, fingers curled, thumb over the side
+        <>
+          <path d="M -19 -8 Q 0 -12 19 -8 L 19 26 Q 0 36 -19 26 Z" fill={skin} stroke={OUT2} strokeWidth={2.5} strokeLinejoin="round" />
+          {[0, 1, 2].map((i) => (
+            <path key={i} d={`M ${-11 + i * 10} 24 Q ${-9 + i * 10} 34 ${-4 + i * 10} 36`} stroke={dark} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+          ))}
           {grip === 'point' && (
-            <rect x={-5} y={30} width={11} height={52} rx={5.5} fill={skin} stroke={OUT} strokeWidth={2.5} />
+            <rect x={-5.5} y={22} width={11} height={54} rx={5.5} fill={skin} stroke={OUT2} strokeWidth={2.2} />
           )}
-          <ellipse cx={-side * 21} cy={12} rx={8.5} ry={19} transform={`rotate(${-side * 24} ${-side * 21} 12)`} fill={skin} stroke={OUT} strokeWidth={2.5} />
+          <path d={`M ${-side * 18} -2 Q ${-side * 32} 6 ${-side * 27} 21 Q ${-side * 21} 24 ${-side * 15} 17 Z`} fill={skin} stroke={OUT2} strokeWidth={2.2} strokeLinejoin="round" />
         </>
       )}
     </g>
@@ -168,7 +192,18 @@ const Arm: React.FC<{ S: Vec; T: Vec; side: 1 | -1; skin: string; sleeve: string
   let E: Vec;
   let W: Vec;
   const phoneUp = (hand.grip === 'phone' && T.y < S.y + 110) || (dist0 < 175 && T.y < S.y + 40);
-  if (phoneUp) {
+  // A short reach (hand held near the chest) used to fold the 264-unit arm into a full
+  // loop, which drew a sleeve *band wrapped around the torso*. Foreshorten instead.
+  if (!phoneUp && dist0 < 215) {
+    const k = dist0 / (L1 + L2);
+    L1 *= k * 1.06;
+    L2 *= k * 1.06;
+    W = { x: T.x, y: T.y };
+    const ux = dx / (dist0 || 1);
+    const uy = dy / (dist0 || 1);
+    // elbow just off the shoulder-hand line, on the side that stays closest to the body
+    E = { x: S.x + ux * L1 - uy * side * 6, y: S.y + uy * L1 + ux * side * 6 };
+  } else if (phoneUp) {
     // hand at the ear: elbow drops down and tucks in (upper arm foreshortened) – no chicken-wing
     W = { x: T.x, y: T.y };
     E = { x: T.x + side * 26 + (S.x - T.x) * 0.1, y: Math.max(T.y + 128, S.y + 60) };
@@ -185,7 +220,7 @@ const Arm: React.FC<{ S: Vec; T: Vec; side: 1 | -1; skin: string; sleeve: string
     const c1 = { x: px - uy * h, y: py + ux * h };
     const c2 = { x: px + uy * h, y: py - ux * h };
     // prefer the elbow that points down and slightly outward
-    const score = (c: Vec) => side * (c.x - S.x) * 0.35 + (c.y - S.y) * 0.9;
+    const score = (c: Vec) => side * (c.x - S.x) * 0.14 + (c.y - S.y) * 1.0;
     E = score(c1) > score(c2) ? c1 : c2;
     W = { x: S.x + ux * d, y: S.y + uy * d };
   }
@@ -204,11 +239,13 @@ const Arm: React.FC<{ S: Vec; T: Vec; side: 1 | -1; skin: string; sleeve: string
   }
   const sleeveD = dist <= L1 ? `M ${S.x} ${S.y} L ${sx} ${sy}` : `M ${S.x} ${S.y} L ${E.x} ${E.y} L ${sx} ${sy}`;
   return (
-    <g>
+    <g data-arm={side}>
       <path d={`M ${S.x} ${S.y} L ${E.x} ${E.y} L ${W.x} ${W.y}`} stroke={OUT} strokeWidth={46} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <path d={`M ${S.x} ${S.y} L ${E.x} ${E.y} L ${W.x} ${W.y}`} stroke={skin} strokeWidth={41} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <path d={sleeveD} stroke={OUT} strokeWidth={60} strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <path d={sleeveD} stroke={sleeve} strokeWidth={55} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      {/* a soft highlight down the sleeve so the arm is a limb, not a stripe */}
+      <path d={sleeveD} stroke={shade(sleeve, 0.16)} strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" fill="none" opacity={0.55} transform={`translate(${-side * 11} -6)`} />
       {hand.prop}
       {!hand.hidden && <Hand spec={{ ...hand, x: W.x, y: W.y }} skin={skin} ang={ang} side={side} />}
     </g>
@@ -300,12 +337,16 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const jawK = shape.jaw;                      // 0…1 chin drop
   const smile = emo.smile;
   const round = shape.round;
-  const openH = 18 + jawK * 30;
-  const w = (25 + shape.spread * 12 + smile * 9) * (1 - round * 0.42);
-  const my = 74;
-  const corner = my - smile * 12 - round * 1.5 + jawK * 5;
-  const upY = my - 2 - jawK * 4 - smile * 1.2;
-  const lowY = my + 6 + Math.max(3, openH * jawK) - smile * 2;
+  // ── mouth scale ──
+  // A mouth that is 45 % of the face width reads as a cartoon shout on every syllable.
+  // Keep it inside ~30 % and let the *jaw* carry the size of the vowel instead.
+  const MW = (who === 'maa' ? 0.92 : who === 'anwar' ? 0.95 : 0.9);
+  const openH = 10 + jawK * 17;
+  const w = (18 + shape.spread * 8 + smile * 6) * MW * (1 - round * 0.34);
+  const my = 76;
+  const corner = my - smile * 8 - round * 1.2 + jawK * 3;
+  const upY = my - 1.5 - jawK * 2.5 - smile * 0.9;
+  const lowY = my + 4 + Math.max(2.4, openH * jawK) - smile * 1.6;
   const talking = jawK > 0.035;
   const mouthPath = `M ${-w} ${corner} C ${-w * 0.62} ${upY - 3 - round * 2} ${-w * 0.34} ${upY - 4} 0 ${upY - 2 - round * 3} C ${w * 0.34} ${upY - 4} ${w * 0.62} ${upY - 3 - round * 2} ${w} ${corner} C ${w * 0.6} ${lowY + 3} ${w * 0.3} ${lowY + 5} 0 ${lowY + 4} C ${-w * 0.3} ${lowY + 5} ${-w * 0.6} ${lowY + 3} ${-w} ${corner} Z`;
   const closedPath = `M ${-w} ${corner} Q ${-w / 2} ${my + 3 - smile * 6} 0 ${my + 2 - smile * 4} Q ${w / 2} ${my + 3 - smile * 6} ${w} ${corner}`;
@@ -322,8 +363,8 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const gradGlow = `${uid}-gg`;
   const shoulderY = 150;
   const shr = speaking ? bt * 4 : 0;
-  const S_l: Vec = { x: -102, y: shoulderY + 14 + slump * 0.5 - shr };
-  const S_r: Vec = { x: 102, y: shoulderY + 14 + slump * 0.5 - shr };
+  const S_l: Vec = { x: -128, y: shoulderY + 30 + slump * 0.5 - shr };
+  const S_r: Vec = { x: 128, y: shoulderY + 30 + slump * 0.5 - shr };
   // gestures come in *beats keyed to phrase peaks* (attack → hold → settle), not as a slow drift
   const dom = seed % 2 === 0 ? 1 : -1;
   const gb = gestureBeat(f, seed, clamp(en * 1.1 + phr * 0.5));
@@ -333,16 +374,20 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
     const jit = idleHandJitter(f, seed + side * 7, speaking ? 1 : 1.6);
     const lift = (isDom ? 1 : 0.6) * gb.lift;
     return {
-      x: side * (166 + amp * 30 + lift * 8) + noise(t * 0.9 + side * 5, seed + 1) * 5 + jit.x,
-      y: 392 + breath * 3 - amp * (118 + bt * 30) - lift * 26 + noise(t * 1.3 + side * 3, seed + 2) * 4 + jit.y,
+      // hands live at chest height: anything lower disappears behind the tables and beds
+      // that sets draw in their Front layer (that is why the hands "vanished")
+      x: side * (150 + amp * 26 + lift * 6) + noise(t * 0.9 + side * 5, seed + 1) * 5 + jit.x,
+      y: 300 + breath * 3 - amp * (86 + bt * 22) - lift * 20 + noise(t * 1.3 + side * 3, seed + 2) * 4 + jit.y,
       grip: 'rest',
       rot: jit.rot,
     };
   };
   const nearEar = (h: HandSpec) => h.grip === 'phone' && h.y < 220;
   const wob = (h: HandSpec): HandSpec => (nearEar(h) ? { ...h, x: h.x + noise(t * 0.7, seed) * 2.5, y: h.y + noise(t * 0.9 + 3, seed) * 2.5 + (nodSpeak + nodListen) * 0.7 } : h);
-  const hl = wob(hands?.l ?? gest(-1));
-  const hr = wob(hands?.r ?? gest(1));
+  // a wrist never crosses the chest: keep both hands outside the torso silhouette
+  const outW = (h: HandSpec, side: 1 | -1): HandSpec => ({ ...h, x: side < 0 ? Math.min(h.x, -116) : Math.max(h.x, 116) });
+  const hl = outW(wob(hands?.l ?? gest(-1)), -1);
+  const hr = outW(wob(hands?.r ?? gest(1)), 1);
   const torsoSc = child ? 0.82 : 1;
   const jw = (sp.jaw ?? 1) * (1 + jawK * 0.045);        // the chin widens a touch when the jaw drops
   const chinDrop = jawK * 13;
@@ -371,7 +416,6 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
       {/* ───── body (breathing + weight shift) ───── */}
       <g
         transform={`translate(${bobX * 0.8 + ll.shift * 0.6} ${slump * 0.35 + shr * 0.4}) rotate(${headRot * 0.18 + ll.shoulder * 0.25} 0 420) scale(${torsoSc} ${(1 + breath * 0.012 + en * 0.004) * torsoSc})`}
-        style={{ transformOrigin: '0px 130px' }}
       >
         {!noArms && <Arm S={S_l} T={{ x: hl.x, y: hl.y }} side={-1} skin={skin} sleeve={sp.outfit === 'saree' ? '#e9dcc0' : sp.top} sleeveLen={sp.sleeve} hand={hl} />}
         <Torso sp={sp} skin={skin} uid={uid} />
@@ -506,38 +550,39 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
             {/* beard (under the mouth, so the lips still read) */}
             {sp.beard && (
               <g>
-                <path d={`M -93 10 C -92 98 -52 ${136 + chinDrop * 0.6} 0 ${138 + chinDrop * 0.6} C 52 ${136 + chinDrop * 0.6} 92 98 93 10 C 78 40 62 52 48 64 C 30 52 -30 52 -48 64 C -62 52 -78 40 -93 10 Z`} fill={sp.hair} opacity={0.94} />
-                <path d={`M -w - 15 ${my - 2} Q 0 ${my - 22} ${w + 15} ${my - 2} Q 0 ${my + 20 + jawK * 14} ${-w - 15} ${my - 2} Z`} fill={sp.hair} opacity={0.9} />
+                <path d={`M -93 10 C -92 98 -52 ${136 + chinDrop * 0.6} 0 ${138 + chinDrop * 0.6} C 52 ${136 + chinDrop * 0.6} 92 98 93 10 C 78 40 62 52 48 64 C 30 52 -30 52 -48 64 C -62 52 -78 40 -93 10 Z`} fill={shade(sp.hair, 0.14)} opacity={0.96} />
+                {/* the moustache over the upper lip: never drawn across the mouth opening */}
+                <path d={`M ${-w - 13} ${my - 2} Q 0 ${my - 20} ${w + 13} ${my - 2} Q 0 ${my + 1 + jawK * 3} ${-w - 13} ${my - 2} Z`} fill={shade(sp.hair, 0.14)} opacity={0.95} />
+                {/* patches either side of the mouth (safe when the jaw is open) */}
+                <path d={`M ${-w - 18} ${my - 1} Q ${-w - 30} ${my + 13} ${-w - 18} ${my + 24} Q ${-w - 10} ${my + 20} ${-w - 9} ${my - 1} Z`} fill={shade(sp.hair, 0.14)} opacity={0.92} />
+                <path d={`M ${w + 18} ${my - 1} Q ${w + 30} ${my + 13} ${w + 18} ${my + 24} Q ${w + 10} ${my + 20} ${w + 9} ${my - 1} Z`} fill={shade(sp.hair, 0.14)} opacity={0.92} />
               </g>
             )}
             {/* ── mouth ── */}
+            {/* the lip surround: keeps the mouth readable against a beard or deep shading */}
+            <ellipse cx={0} cy={my + 1.5} rx={w * 1.32} ry={7 + jawK * 5} fill={skin} opacity={0.92} />
             {talking ? (
               <g>
-                <path d={mouthPath} fill="#3d1214" />
+                <path d={mouthPath} fill="#33141a" />
                 <g clipPath={`url(#${clipMouth})`}>
                   {/* upper teeth */}
-                  {shape.teeth > 0.1 && <rect x={-w} y={upY - 1} width={w * 2} height={3 + shape.teeth * 9} fill="#f6f2e9" rx={2} />}
+                  {shape.teeth > 0.1 && <rect x={-w * 0.78} y={upY - 0.5} width={w * 1.56} height={2 + shape.teeth * 5.5} fill="#e9e2d2" rx={1.6} />}
                   {/* tongue */}
-                  <ellipse cx={0} cy={lowY + 1 - shape.tongue * 6} rx={w * (0.42 + shape.tongue * 0.18)} ry={5 + shape.tongue * 9 + jawK * 3} fill="#b8555c" />
+                  <ellipse cx={0} cy={lowY + 1 - shape.tongue * 5} rx={w * (0.34 + shape.tongue * 0.14)} ry={3.4 + shape.tongue * 6 + jawK * 2} fill="#8e5257" opacity={0.92} />
                   {/* lower lip highlight */}
-                  <ellipse cx={0} cy={lowY - 3} rx={w * 0.6} ry={3.5} fill="#d4737a" opacity={0.55} />
+                  <ellipse cx={0} cy={lowY - 2.4} rx={w * 0.5} ry={2.4} fill="#a85f63" opacity={0.4} />
                   {/* dark back of the mouth for depth */}
                   <ellipse cx={0} cy={upY + (lowY - upY) * 0.34} rx={w * 0.55} ry={2 + jawK * 4} fill="#22090c" opacity={0.7} />
                 </g>
-                {/* lips */}
-                <path d={mouthPath} stroke={lips} strokeWidth={2.6 * lipT} fill="none" strokeLinejoin="round" />
-                <path d={`M ${-w} ${corner} Q 0 ${upY - 4} ${w} ${corner}`} stroke={lips} strokeWidth={3.4 * lipT} fill="none" strokeLinecap="round" />
-                <path d={`M ${-w * 0.94} ${corner + 1} Q 0 ${lowY + 4} ${w * 0.94} ${corner + 1}`} stroke={lips} strokeWidth={3.8 * lipT} fill="none" strokeLinecap="round" opacity={0.9} />
-                {/* corner dimples */}
-                <circle cx={-w} cy={corner} r={2.2} fill={shade(lips, -0.25)} />
-                <circle cx={w} cy={corner} r={2.2} fill={shade(lips, -0.25)} />
+                {/* lips — a single outline, plus the lower-lip body so it has weight */}
+                <path d={mouthPath} stroke={shade(lips, -0.12)} strokeWidth={2.0 * lipT} fill="none" strokeLinejoin="round" />
+                <path d={`M ${-w * 0.88} ${lowY - 1} Q 0 ${lowY + 2.6} ${w * 0.88} ${lowY - 1} Q 0 ${lowY + 0.4} ${-w * 0.88} ${lowY - 1} Z`} fill={shade(lips, -0.05)} opacity={0.6} />
               </g>
             ) : (
               <g>
-                {/* pressed / smiling lips — philtrum + both lips so a closed mouth is not a single line */}
-                <path d={`M -3 ${my - 13} Q 0 ${my - 16} 3 ${my - 13}`} stroke={skinD} strokeWidth={2} fill="none" opacity={0.5} />
-                <path d={`M ${-w} ${corner} Q 0 ${my - 5 - smile * 8} ${w} ${corner}`} stroke={lips} strokeWidth={3.6 * lipT} fill="none" strokeLinecap="round" />
-                <path d={closedPath} stroke={lips} strokeWidth={3.2 * lipT} fill="none" strokeLinecap="round" opacity={0.95} />
+                {/* pressed / smiling lips — one line, a hint of philtrum above it */}
+                <path d={`M -2.5 ${my - 11} Q 0 ${my - 13.5} 2.5 ${my - 11}`} stroke={skinD} strokeWidth={1.8} fill="none" opacity={0.45} />
+                <path d={closedPath} stroke={lips} strokeWidth={3.0 * lipT} fill="none" strokeLinecap="round" opacity={0.95} />
                 {shape.lower > 0.02 && <path d={mouthPath} fill="#3d1214" opacity={clamp(shape.lower * 3)} />}
                 {smile < -0.05 && <path d={`M ${-w * 0.35} ${my + 12} Q 0 ${my + 17} ${w * 0.35} ${my + 12}`} stroke={skinD} strokeWidth={2.5} fill="none" opacity={0.4} />}
                 {smile > 0.5 && (

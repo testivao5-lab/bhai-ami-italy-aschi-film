@@ -567,8 +567,9 @@ SHOTS['04.08'] = [
 SHOTS['04.09'] = [maaSeg([maaCall({ emo: kf([0, 'worried'], [0.3, 'shock']) })], cam(MX + 30, 480, 2.8, MX + 30, 480, 3.0))];
 SHOTS['04.10'] = [
   flatSeg([anwarNight({ emo: 'wet', turn: -0.2, look: { x: -0.3, y: 0.5 } })], cam(AX, 490, 2.5, AX, 490, 2.7), true, { until: 0.3 }),
-  kitchenSeg([kitchenAnwar({ speak: false, emo: 'tired' })], kc(1.5, 1.8), { until: 0.55 }),
-  kitchenSeg([kitchenAnwar({ speak: false, emo: 'tired' })], cam(AK - 20, 800, 3.0, AK + 20, 790, 3.2), { until: 0.76, blurBg: 2 }),
+  // memory of the kitchen: he IS the one narrating, so his mouth keeps moving there
+  kitchenSeg([kitchenAnwar({ emo: 'tired' })], kc(1.5, 1.8), { until: 0.55 }),
+  kitchenSeg([kitchenAnwar({ emo: 'tired' })], cam(AK - 20, 800, 3.0, AK + 20, 790, 3.2), { until: 0.76, blurBg: 2 }),
   flatSeg([anwarNight({ emo: kf([0, 'wet'], [0.5, 'sad']), turn: -0.2, look: 'cam' })], cam(AX, 490, 2.7, AX, 490, 2.9), true),
 ];
 SHOTS['04.11'] = [maaSeg([maaCall({ emo: kf([0, 'shock'], [0.4, 'sad']), speak: false, look: { x: 0.1, y: 0.4 } })], cam(MX + 30, 480, 3.0, MX + 30, 480, 3.4))];
@@ -579,6 +580,7 @@ SHOTS['04.13'] = [
   {
     cam: cam(960, 540, 1.15, 960, 520, 1.3),
     grade: { vig: 0.55 },
+    opt: { insert: true },
     under: (c: Ctx) => <Bokeh f={c.f} colors={['#6a86b8', '#c9a05c']} base="#1a1a20" />,
     over: (c: Ctx) => (
       <Phone id="call4" x={960} y={392} rot={-4} s={0.86} light="#8fc4ff">
@@ -672,7 +674,9 @@ SHOTS['05.13'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: 'worried', look: {
 SHOTS['05.14'] = [flatSeg([{ who: 'anwar', x: AX, y: 450, emo: kf([0, 'hurt'], [0.35, 'firm']), look: { x: 0, y: 0.2 }, glow: glowBlue, speak: false }], cam(AX, 470, 3.5, AX, 470, 3.9), false)];
 SHOTS['05.15'] = [
   flatSeg([{ who: 'anwar', x: AX, y: 450, emo: 'firm', look: 'cam', glow: glowBlue }], cam(AX, 480, 2.5, AX, 480, 2.9), false, { until: 0.6, screen: pipOf(pipRafi({ emo: 'hurt', speak: false })) }),
-  roomSeg([{ who: 'rafi', x: RX, y: 450, emo: kf([0, 'hurt'], [0.6, 'worried']), look: 'cam', glow: glowBlue, speak: false }], cam(RX, 480, 2.4, RX, 480, 2.6), { until: 0.7, screen: pipOf(pipAnwar({ emo: 'firm' })) }),
+  // Rafi listens — but Anwar is still the one talking, so Anwar is in the frame (PIP)
+  roomSeg([{ who: 'rafi', x: RX, y: 450, emo: kf([0, 'hurt'], [0.6, 'worried']), look: 'cam', glow: glowBlue, speak: false }], cam(RX, 480, 2.4, RX, 480, 2.6), { until: 0.42, screen: pipOf(pipAnwar({ emo: 'firm', speak: false })) }),
+  flatSeg([{ who: 'anwar', x: AX, y: 450, emo: 'firm', look: 'cam', glow: glowBlue }], cam(AX, 480, 2.5, AX, 480, 2.8), false, { until: 0.7, screen: pipOf(pipRafi({ emo: 'hurt', speak: false })) }),
   flatSeg([{ who: 'anwar', x: AX, y: 450, emo: kf([0, 'firm'], [0.6, 'warm']), look: 'cam', glow: glowBlue }], cam(AX, 480, 2.8, AX, 480, 2.5), false, { screen: pipOf(pipRafi({ emo: 'worried', speak: false })) }),
 ];
 SHOTS['05.16'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: kf([0, 'wet'], [0.5, 'hurt']), look: 'cam', glow: glowBlue }], cam(RX, 480, 3.4, RX, 480, 3.8), { screen: pipOf(pipAnwar({ emo: 'sad', speak: false })) })];
@@ -685,8 +689,8 @@ SHOTS['05.17'] = [
 // ═════════ SCENE 06 — Bangladesh, afternoon ═════════
 const RFX = 1150;
 const evRoom = (actors: ActorSpec[], camera: Cam, extra: Partial<Seg> = {}): Seg => ({ set: rafiRoomSet, opt: { variant: 'rafi', evening: true, bag: true }, actors, cam: camera, ...extra });
-const rafiSit = (o: Partial<ActorSpec> = {}): ActorSpec => ({ who: 'rafi', x: RFX, y: 450, turn: 0.2, hands: { l: { x: -150, y: 340, grip: 'rest' }, r: { x: 90, y: 345, grip: 'rest' } }, emo: 'sad', ...o });
-const maaSit = (o: Partial<ActorSpec> = {}): ActorSpec => ({ who: 'maa', x: 1480, y: 450, turn: -0.3, emo: 'warm', look: { x: -0.7, y: 0.1 }, hands: { l: { x: -110, y: 345, grip: 'rest' }, r: { x: 110, y: 345, grip: 'rest' } }, ...o });
+const rafiSit = (o: Partial<ActorSpec> = {}): ActorSpec => ({ who: 'rafi', x: RFX, y: 450, turn: 0.2, hands: { l: { x: -150, y: 290, grip: 'rest' }, r: { x: 90, y: 296, grip: 'rest' } }, emo: 'sad', ...o });
+const maaSit = (o: Partial<ActorSpec> = {}): ActorSpec => ({ who: 'maa', x: 1480, y: 450, turn: -0.3, emo: 'warm', look: { x: -0.7, y: 0.1 }, hands: { l: { x: -110, y: 296, grip: 'rest' }, r: { x: 110, y: 296, grip: 'rest' } }, ...o });
 SHOTS['06.01'] = [{ set: houseSet, cam: cam(900, 560, 1.0, 880, 540, 1.22) }];
 SHOTS['06.02'] = [
   evRoom([rafiSit({ emo: kf([0, 'sad'], [0.5, 'tired']), look: { x: -0.3, y: 0.9 } })], cam(RFX - 60, 540, 1.4, RFX - 60, 500, 1.9), { until: 0.3 }),
@@ -906,7 +910,7 @@ SHOTS['08.04'] = [
 SHOTS['08.05'] = [
   chatSeg('08.05', 'মা', 'maa', () => [{ side: 'in', text: cueOf('08.05'), at: 8, type: true }], { cam: cam(960, 500, 1.15, 960, 540, 1.3), speedFrac: 0.8 }),
 ];
-SHOTS['08.06'] = [flatSeg([{ who: 'anwar', x: WX - 70, y: 450, emo: kf([0, 'tiredSmile'], [0.5, 'wet']), turn: 0.1, look: { x: 0.1, y: 0.8 }, glow: glowBlue, speak: false }], cam(WX - 70, 450, 4.4, WX - 70, 450, 4.8), true)];
+SHOTS['08.06'] = [flatSeg([{ who: 'anwar', x: WX - 70, y: 450, emo: kf([0, 'tiredSmile'], [0.5, 'wet']), turn: 0.1, look: { x: 0.1, y: 0.8 }, glow: glowBlue, speak: false }], cam(WX - 70, 468, 3.4, WX - 70, 462, 3.2), true)];
 SHOTS['08.07'] = [
   kitchenSeg([kitchenAnwar({ emo: 'tired', speak: false })], kc(1.5, 1.7), { until: 0.33 }),
   flatSeg(
@@ -961,9 +965,9 @@ SHOTS['08.08'] = [
 SHOTS['08.09'] = [flatSeg([{ who: 'anwar', x: WX - 70, y: 450, emo: kf([0, 'tiredSmile'], [0.6, 'softSmile']), turn: 0.1, look: { x: 0.1, y: 0.85 }, glow: glowBlue, speak: false, hands: { r: viewR(60, 300), l: { x: -110, y: 350, grip: 'rest' } } }], cam(WX - 70, 520, 1.8, WX - 70, 470, 3.0), true)];
 SHOTS['08.10'] = [flatSeg([{ who: 'anwar', x: WX - 70, y: 450, emo: kf([0, 'wet'], [0.35, 'relief'], [0.7, 'softSmile']), turn: 0.15, look: (c: Ctx) => ({ x: 0.2, y: 0.8 - c.p * 0.9 }), glow: undefined, speak: false, hands: { r: (c: Ctx) => ({ x: 70, y: lerp(290, 360, easeInOut(c.p * 2)), grip: 'phone', rot: 8 }), l: { x: -110, y: 350, grip: 'rest' } } }], cam(WX - 70, 470, 3.0, WX - 70, 460, 3.3), true)];
 SHOTS['08.11'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: 'softSmile', look: 'cam', glow: glowBlue }], cam(RX, 480, 2.1, RX, 480, 2.3), { opt: { variant: 'rafi', evening: true } })];
-SHOTS['08.12'] = [flatSeg([{ who: 'anwar', x: WX - 70, y: 450, emo: kf([0, 'tired'], [0.5, 'tiredSmile']), turn: 0.2, look: { x: 0.3, y: 0.1 }, hands: { r: { ...earR, x: 126 }, l: { x: -110, y: 350, grip: 'rest' } } }], cam(WX + 260, 560, 1.25, WX + 210, 540, 1.45), true)];
+SHOTS['08.12'] = [flatSeg([{ who: 'anwar', x: WX - 70, y: 450, emo: kf([0, 'tired'], [0.5, 'tiredSmile']), turn: 0.2, look: { x: 0.3, y: 0.1 }, hands: { r: { ...earR, x: 126, rot: -4 }, l: { x: -110, y: 350, grip: 'rest' } } }], cam(WX + 260, 480, 1.5, WX + 210, 470, 1.7), true)];
 SHOTS['08.13'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: 'warm', look: 'cam', glow: glowBlue }], cam(RX, 480, 2.2, RX, 480, 2.4), { opt: { variant: 'rafi', evening: true } })];
-SHOTS['08.14'] = [flatSeg([{ who: 'anwar', x: WX - 70, y: 450, emo: 'tiredSmile', turn: 0.2, look: { x: 0.3, y: 0.1 }, hands: { r: { ...earR, x: 126 }, l: { x: -110, y: 350, grip: 'rest' } } }], cam(WX - 70, 430, 4.0, WX - 70, 428, 3.6), true)];
+SHOTS['08.14'] = [flatSeg([{ who: 'anwar', x: WX - 70, y: 450, emo: 'tiredSmile', turn: 0.2, look: { x: 0.3, y: 0.1 }, hands: { r: { ...earR, x: 126 }, l: { x: -110, y: 350, grip: 'rest' } } }], cam(WX - 70, 455, 3.1, WX - 70, 450, 2.9), true)];
 const eatingAnwar = (o: Partial<ActorSpec> = {}): ActorSpec => ({
   who: 'anwar',
   x: 790,

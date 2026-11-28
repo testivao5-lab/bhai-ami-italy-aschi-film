@@ -77,15 +77,18 @@ def f0_med(x, sr=SR):
 # ───────────────────────────── character voices ─────────────────────────────
 # pitch  < 1 = deeper (formants follow, so the vocal tract changes too -> a different person)
 # eq     : extra ffmpeg filters per character
+# Six people have to be *unmistakably* six people. The source is one TTS voice, so the gap
+# between characters is made large on purpose (roughly a fourth apart), and each one also
+# gets its own formant shift and body EQ so pitch alone is not doing the work.
 VOICE = {
-    '':       dict(pitch=0.965, eq='equalizer=f=180:t=q:w=1.0:g=1.8,equalizer=f=4200:t=q:w=1.2:g=1.2', label='narrator'),
-    'anwar':  dict(pitch=0.880, eq='equalizer=f=200:t=q:w=1.0:g=2.2,equalizer=f=700:t=q:w=1.4:g=-1.5,equalizer=f=3000:t=q:w=1.2:g=1.0', label='Anwar (32, tired)'),
-    'rafi':   dict(pitch=1.105, eq='highpass=f=95,equalizer=f=300:t=q:w=1.2:g=-1.5,equalizer=f=3200:t=q:w=1.1:g=2.4,equalizer=f=6500:t=q:w=1.2:g=1.2', label='Rafi (22)'),
-    'maa':    dict(pitch=0.975, eq='lowpass=f=9500,equalizer=f=250:t=q:w=1.0:g=1.6,equalizer=f=2600:t=q:w=1.3:g=-1.0', label='Maa (50s)'),
-    'naim':   dict(pitch=0.925, eq='equalizer=f=170:t=q:w=1.0:g=2.6,equalizer=f=1150:t=q:w=1.6:g=2.0,equalizer=f=3800:t=q:w=1.2:g=-1.0', label='Naim (roommate, beard)'),
-    'sohel':  dict(pitch=1.055, eq='equalizer=f=300:t=q:w=1.2:g=-1.0,equalizer=f=2800:t=q:w=1.2:g=1.8', label='Sohel (friend)'),
-    'manager':dict(pitch=0.945, eq='equalizer=f=180:t=q:w=1.0:g=1.0,equalizer=f=1800:t=q:w=1.0:g=2.0,acompressor=threshold=0.06:ratio=4:attack=4:release=120', label='manager (shouts, far away)'),
-    'read':   dict(pitch=0.955, eq='equalizer=f=250:t=q:w=1.0:g=1.5,equalizer=f=3000:t=q:w=1.2:g=-1.2', label='a message being read out'),
+    '':       dict(pitch=0.940, formant=0.98, eq='highpass=f=90,equalizer=f=180:t=q:w=1.0:g=1.6,equalizer=f=4200:t=q:w=1.2:g=1.0', label='narrator (warm, settled)'),
+    'anwar':  dict(pitch=0.815, formant=0.90, eq='equalizer=f=190:t=q:w=1.0:g=2.6,equalizer=f=700:t=q:w=1.4:g=-1.8,equalizer=f=3000:t=q:w=1.2:g=0.8', label='Anwar (32, tired, low)'),
+    'rafi':   dict(pitch=1.200, formant=1.12, eq='highpass=f=110,equalizer=f=300:t=q:w=1.2:g=-2.0,equalizer=f=3400:t=q:w=1.1:g=2.6,equalizer=f=6800:t=q:w=1.2:g=1.4', label='Rafi (22, bright, quick)'),
+    'maa':    dict(pitch=1.045, formant=1.03, eq='lowpass=f=9200,equalizer=f=250:t=q:w=1.0:g=1.4,equalizer=f=1200:t=q:w=1.2:g=1.0,equalizer=f=2600:t=q:w=1.3:g=-1.2', label='Maa (50s, warm, close)'),
+    'naim':   dict(pitch=0.885, formant=0.94, eq='equalizer=f=170:t=q:w=1.0:g=2.8,equalizer=f=1150:t=q:w=1.6:g=2.0,equalizer=f=3400:t=q:w=1.2:g=-1.6,lowpass=f=8500', label='Naim (roommate, thick, nasal)'),
+    'sohel':  dict(pitch=1.190, formant=1.10, eq='highpass=f=150,equalizer=f=280:t=q:w=1.2:g=-2.4,equalizer=f=2600:t=q:w=1.1:g=3.0,equalizer=f=5600:t=q:w=1.2:g=2.2', label='Sohel (friend, dry, bright)'),
+    'manager':dict(pitch=0.905, formant=0.95, eq='equalizer=f=180:t=q:w=1.0:g=1.0,equalizer=f=1800:t=q:w=1.0:g=2.2,acompressor=threshold=0.06:ratio=4:attack=4:release=120', label='manager (shouts, far away)'),
+    'read':   dict(pitch=0.855, formant=0.92, eq='highpass=f=320,equalizer=f=900:t=q:w=1.0:g=3.0,equalizer=f=2400:t=q:w=1.2:g=-3.0,lowpass=f=4800', label='a typed message being read (thin, machine-ish)'),
 }
 MSG_SPEAKERS = {'মেসেজ', 'রাফির মেসেজ', 'আনোয়ারের মেসেজ', 'মায়ের মেসেজ'}
 NAME = {'আনোয়ার': 'anwar', 'রাফি': 'rafi', 'মা': 'maa', 'নাঈম': 'naim', 'সোহেল': 'sohel', 'ম্যানেজার': 'manager'}
@@ -240,7 +243,7 @@ def render_line(src, t0, t1, who, phone, idx):
     write_wav(raw, x, SRC_SR)
     v = VOICE[who]
     chain = ['highpass=f=70', 'lowpass=f=11500',
-             f'rubberband=pitch={v["pitch"]}:pitchq=quality', v['eq']]
+             f'rubberband=pitch={v["pitch"]}:formant={v.get("formant", 1.0)}:pitchq=quality', v['eq']]
     if phone:
         chain.append(PHONE_CHAIN)
     # a shout from across the kitchen = a bit of room
@@ -583,14 +586,23 @@ def main():
     nf = total // hop2
     venv = np.sqrt((voice[:nf * hop2].reshape(nf, hop2).astype(np.float32) ** 2).mean(1))
     venv = np.convolve(venv, np.ones(9) / 9, 'same')
-    duck = 1 - 0.72 * np.clip(venv / 0.035, 0, 1)
+    DUCK = 0.94      # music/FX drop almost out while somebody is speaking
+    duck = 1 - DUCK * np.clip(venv / 0.030, 0, 1)
     duck = np.interp(np.arange(total), np.arange(nf) * hop2 + hop2 / 2, duck)
-    mix = voice + (amb_track * duck * 1.0) + (sfx * duck * 1.0) + floor
+    # ── gain staging, measured: the voice has to sit ON TOP, not under the effects ──
+    gap = venv < 0.008
+    bed_lvl = float(np.sqrt((amb_track ** 2).mean()))
+    sfx_lvl = float(np.sqrt((sfx ** 2).mean()))
+    v_lvl = float(np.sqrt((venv ** 2).mean()) + 1e-9)
+    # speech band should be ~20 dB above the whole bed; in the gaps the bed may come up
+    sfx *= np.float32(min(1.0, (v_lvl * 0.09) / (sfx_lvl + 1e-9)))
+    amb_track *= np.float32(min(1.0, (v_lvl * 0.075) / (bed_lvl + 1e-9)))
+    mix = voice + (amb_track * duck) + (sfx * duck) + floor
     del amb_track, sfx, duck
     # ── the score: composed in tools/build_music.py, ducked harder than the FX ──
     # streamed in chunks and added in place: this box has ~2 GB and the mix alone is 64 MB
     if os.path.exists('public/music.wav'):
-        mduck = (1 - 0.62 * np.clip(venv / 0.030, 0, 1)).astype(np.float32)
+        mduck = (1 - 0.88 * np.clip(venv / 0.030, 0, 1)).astype(np.float32)
         mduck = np.interp(np.arange(total, dtype=np.float32),
                           (np.arange(len(mduck)) * hop2 + hop2 / 2).astype(np.float32), mduck).astype(np.float32)
         with wave.open('public/music.wav', 'rb') as mw:
@@ -608,15 +620,30 @@ def main():
                                     np.arange(len(blk)), blk).astype(np.float32)
                 n = min(len(blk), total - at)
                 blk = blk[:n]
-                blk *= 0.22 * mduck[at:at + n]      # it is felt, not heard
+                blk *= 0.115 * mduck[at:at + n]     # it is felt, not heard
                 mix[at:at + n] += blk
                 at += n
         del mduck
     # gentle bus compression + soft ceiling (in place: no float64 copies on a 2 GB box)
     mix = np.asarray(mix, dtype=np.float32)
-    np.multiply(mix, 1.05, out=mix)
-    np.tanh(mix, out=mix)
-    mix *= np.float32(1.0 / np.tanh(1.05))
+    # ── final loudness: normalise ON THE SPEECH, not on the peak ──
+    sp_bin = venv > 0.02
+    if np.any(sp_bin):
+        # venv is at 10 ms resolution; expand to samples
+        sp_s = np.repeat(sp_bin, hop2)
+        sp_s = np.pad(sp_s, (0, max(0, total - len(sp_s))))[:total]
+        cur = float(np.sqrt((mix[sp_s] ** 2).mean()) + 1e-9)
+        want = 0.095                      # ≈ −20 dBFS on dialogue: audible on a phone speaker
+        print(f'  [mix] speech rms {cur:.4f} -> gain x{g if (g:=float(np.clip(want/cur,0.5,6.0))) else 0:.2f}')
+        g = float(np.clip(want / cur, 0.5, 6.0))
+        mix *= np.float32(g)
+        del sp_s
+    # soft knee only near full scale — anything more flattens the narration
+    a = np.abs(mix)
+    over = a > 0.72
+    if np.any(over):
+        mix[over] = np.sign(mix[over]) * (0.72 + 0.26 * np.tanh((a[over] - 0.72) / 0.26))
+    del a, over
     peak = float(np.abs(mix).max())
     if peak > 0.95:
         mix *= 0.95 / peak
@@ -656,6 +683,12 @@ def main():
             if b - a >= 4:
                 g[a:b] = max(np.percentile(rms[a:b], 88), 0.02)
     o = np.clip((rms - 0.004) / (g - 0.004), 0, 1) ** 0.75
+    # every spoken frame opens the mouth at least a little (a mumble still moves lips)
+    for s in tl['shots']:
+        for l in s['lines']:
+            a, b = max(0, int(l['start'] * FPS)), min(n, int(l['end'] * FPS) + 1)
+            if b - a >= 3 and o[a:b].max() < 0.22:
+                o[a:b] = np.maximum(o[a:b], 0.22)
     o = np.convolve(o, [0.3, 0.4, 0.3], 'same')
     # the mouth follows the *voice*, so the envelope is zero wherever nobody is talking
     # (ambience, water, plates would otherwise put life into a still mouth)

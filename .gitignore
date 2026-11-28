@@ -6,3 +6,6 @@ build
 .audio-tmp
 __pycache__
 *.pyc
+
+.tmpwork
+*.bundle.mjs
