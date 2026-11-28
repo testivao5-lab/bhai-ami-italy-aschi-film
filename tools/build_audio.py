@@ -21,7 +21,15 @@ problem cannot be solved in the picture alone.  This tool
 Run:  python3 tools/build_audio.py            (needs numpy + ffmpeg with rubberband)
 """
 import json, os, re, subprocess, sys, wave, shutil, tempfile
+import ctypes
 import numpy as np
+
+# glibc grows one malloc arena per thread; with big numpy buffers that fragments the heap
+# until this 2 GB box OOM-kills the mix stage. One arena keeps peak RSS ~1 GB.
+try:
+    ctypes.CDLL('libc.so.6').mallopt(-8, 1)      # M_ARENA_MAX
+except Exception:
+    pass
 
 SR = 24000
 FPS = 30
@@ -262,12 +270,28 @@ def render_line(src, t0, t1, who, phone, idx):
 # ───────────────────────────── 3. SFX library (all procedural) ─────────────────────────────
 rng = np.random.default_rng(7)
 def ff(x, lo, hi):
-    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); m = np.ones_like(f)
-    if lo:
-        m *= 1 / (1 + (lo / np.maximum(f, 1e-3)) ** 4)
-    if hi:
-        m *= 1 / (1 + (f / hi) ** 4)
-    return np.fft.irfft(X * m, len(x))
+    """band-limited noise. Long buffers are filtered in pieces (with overlap) so a scene-length
+    bed never asks this 2 GB box for a 20 MB float64 FFT plus its temporaries."""
+    if len(x) <= LMAX:
+        X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); m = np.ones_like(f)
+        if lo:
+            m *= 1 / (1 + (lo / np.maximum(f, 1e-3)) ** 4)
+        if hi:
+            m *= 1 / (1 + (f / hi) ** 4)
+        return np.fft.irfft(X * m, len(x))
+    out = np.zeros(len(x))
+    step, ov = LMAX // 2, 4096
+    win = np.hanning(2 * ov)
+    for a in range(0, len(x), step):
+        b = min(len(x), a + LMAX)
+        y = ff(x[a:b], lo, hi)
+        if a > 0:
+            y[:ov] *= win[:ov]
+            out[a:a + ov] = out[a:a + ov] * win[:ov] + y[:ov]
+            out[a + ov:b] = y[ov:]
+        else:
+            out[a:b] = y
+    return out
 def nz(n, lo=0, hi=0):
     return ff(rng.standard_normal(n), lo, hi)
 def tt(d):
@@ -384,6 +408,7 @@ def s_click_type():
 
 # ambience beds (loopable)
 L = 12 * SR
+LMAX = 400000          # biggest array the FFT helpers are allowed to build (~3 MB float64)
 def amb(kind):
     if kind == 'kitchen':
         a = nz(L, 0, 700) * .8 + nz(L, 1800, 7500) * (.30 + .10 * np.sin(2 * np.pi * np.arange(L) / SR / 6))
@@ -414,7 +439,7 @@ def main():
     tl = recut_shots(tl)
     json.dump(tl, open('src/data/timeline.json', 'w'), ensure_ascii=False)
     total = int(round(tl['total'] / FPS * SR))
-    voice = np.zeros(total + SR * 4)
+    voice = np.zeros(total + SR * 4, dtype=np.float32)
     report = []
     idx = 0
     for s in tl['shots']:
@@ -434,8 +459,9 @@ def main():
     floor = nz(total, 0, 300) * 0.0012
 
     # ── SFX + ambience from the storyboard ──
-    sfx = np.zeros(total + SR * 6)
-    amb_track = np.zeros(total)
+    # single precision throughout: the mix is 64 MB per stem and this box has ~2 GB
+    sfx = np.zeros(total + SR * 6, dtype=np.float32)
+    amb_track = np.zeros(total, dtype=np.float32)
     def add(t, sig, g):
         s = int(t * SR)
         if s < 0 or s >= total:
@@ -448,14 +474,23 @@ def main():
         if e2 <= s:
             return
         n = e2 - s
-        buf = np.tile(amb(kind), n // L + 1)[:n]
+        # lay a looped bed into its slot piece by piece (a 3-minute bed is 17 MB; tiling it
+        # into fresh arrays is what used to OOM this 2 GB box)
+        unit = amb(kind).astype(np.float32)
+        unit /= float(np.sqrt((unit ** 2).mean()) + 1e-9)
+        unit *= np.float32(gain)
         fi = int(1.2 * SR)
-        env = np.ones(n)
-        fo = min(fi, n // 2)
-        env[:fo] = np.linspace(0, 1, fo)
-        env[-fo:] = np.minimum(env[-fo:], np.linspace(1, 0, fo))
-        buf = buf / (np.sqrt((buf ** 2).mean()) + 1e-9) * gain
-        amb_track[s:e2] += buf * env
+        fo = min(fi, max(1, n // 2))
+        for at in range(0, n, L):
+            k = min(L, n - at)
+            seg = unit[:k]
+            if at < fo:                       # fade in
+                w = np.linspace(at / fo, (at + k) / fo, k).astype(np.float32)
+                seg = seg * np.clip(w, 0, 1)
+            if at + k > n - fo:               # fade out
+                w = np.linspace((n - fo - at) / fo, (n - at) / fo, k).astype(np.float32)
+                seg = seg * np.clip(w, 0, 1)
+            amb_track[s + at:s + at + k] += seg
 
     S = {s['id']: s for s in tl['shots']}
     T = lambda sid, off=0.0: S[sid]['from'] / FPS + off
@@ -542,29 +577,60 @@ def main():
     add(T('04.15', 0.5), s_heart(), 0.025)
 
     sfx = sfx[:total]
+    print(f'  [mix] voice/sfx/amb float32  {voice.nbytes/1e6:.0f}MB each', flush=True)
     # ── duck everything under the voice ──
     hop2 = int(.01 * SR)
     nf = total // hop2
-    venv = np.sqrt((voice[:nf * hop2].reshape(nf, hop2) ** 2).mean(1))
+    venv = np.sqrt((voice[:nf * hop2].reshape(nf, hop2).astype(np.float32) ** 2).mean(1))
     venv = np.convolve(venv, np.ones(9) / 9, 'same')
     duck = 1 - 0.72 * np.clip(venv / 0.035, 0, 1)
     duck = np.interp(np.arange(total), np.arange(nf) * hop2 + hop2 / 2, duck)
     mix = voice + (amb_track * duck * 1.0) + (sfx * duck * 1.0) + floor
-    # gentle bus compression + soft ceiling
-    mix = np.tanh(mix * 1.05) / np.tanh(1.05)
-    peak = np.abs(mix).max()
+    del amb_track, sfx, duck
+    # ── the score: composed in tools/build_music.py, ducked harder than the FX ──
+    # streamed in chunks and added in place: this box has ~2 GB and the mix alone is 64 MB
+    if os.path.exists('public/music.wav'):
+        mduck = (1 - 0.62 * np.clip(venv / 0.030, 0, 1)).astype(np.float32)
+        mduck = np.interp(np.arange(total, dtype=np.float32),
+                          (np.arange(len(mduck)) * hop2 + hop2 / 2).astype(np.float32), mduck).astype(np.float32)
+        with wave.open('public/music.wav', 'rb') as mw:
+            sr_m = mw.getframerate()
+            ch = 5 * sr_m
+            at = 0
+            while True:
+                raw = mw.readframes(ch)
+                if not raw or at >= total:
+                    break
+                blk = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.
+                if sr_m != SR:
+                    k = sr_m / SR
+                    blk = np.interp(np.arange(int(len(blk) / k)) * k,
+                                    np.arange(len(blk)), blk).astype(np.float32)
+                n = min(len(blk), total - at)
+                blk = blk[:n]
+                blk *= 0.22 * mduck[at:at + n]      # it is felt, not heard
+                mix[at:at + n] += blk
+                at += n
+        del mduck
+    # gentle bus compression + soft ceiling (in place: no float64 copies on a 2 GB box)
+    mix = np.asarray(mix, dtype=np.float32)
+    np.multiply(mix, 1.05, out=mix)
+    np.tanh(mix, out=mix)
+    mix *= np.float32(1.0 / np.tanh(1.05))
+    peak = float(np.abs(mix).max())
     if peak > 0.95:
         mix *= 0.95 / peak
     write_wav('public/final_audio.wav', mix)
     write_wav('public/voice.wav', voice + floor)
 
-    # ── lip-sync envelope from the FINISHED audio ──
+    # ── lip-sync envelope from the VOICE stem, gated to speech frames ──
+    # (measuring the finished mix let the score/ambience open mouths in silence)
     win = int(SR / FPS)
     n = tl['total']
     rms = np.zeros(n); cen = np.zeros(n)
     for f in range(n):
         c = int((f + 0.5) * SR / FPS)
-        seg = mix[max(0, c - win):c + win]
+        seg = voice[max(0, c - win):c + win]
         if len(seg) < 64:
             continue
         rms[f] = np.sqrt((seg ** 2).mean())
@@ -577,6 +643,12 @@ def main():
             sp_frames[int(l['start'] * FPS):int(l['end'] * FPS) + 1] = True
     # per-line normalisation so a quiet line still visibly opens the mouth
     g = np.full(n, max(np.percentile(rms[sp_frames], 90), 0.02))
+    # gate: no speech in this shot -> no mouth motion, however loud the score is
+    gate = np.zeros(n, bool)
+    for s in tl['shots']:
+        if s.get('lines'):
+            gate[max(0, int(s['from']) - 2):min(n, int(s['from'] + s['dur']) + 2)] = True
+    rms = np.where(gate, rms, 0.0)
     for s in tl['shots']:
         for l in s['lines']:
             a, b = int(l['start'] * FPS) - 2, int(l['end'] * FPS) + 3
@@ -594,6 +666,12 @@ def main():
     gate = np.convolve(gate, [0.4, 0.6, 1.0, 0.6, 0.4], 'same')
     gate = np.clip(gate, 0, 1)
     o = o * gate
+    # and hard-zero anything further than 2 frames from a spoken syllable, so the
+    # gate's own smoothing tail can never leave a mouth working in dead air
+    hard = np.zeros(n)
+    for f in np.flatnonzero(sp_frames):
+        hard[max(0, f - 2):min(n, f + 3)] = 1
+    o = o * hard
     wv = np.clip((cen - 600) / (2400 - 600), 0, 1)
     wv = np.convolve(wv, [0.3, 0.4, 0.3], 'same')
     env = [[int(round(a * 100)), int(round(b * 100))] for a, b in zip(o, wv)]
