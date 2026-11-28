@@ -205,12 +205,21 @@ export const StageView: React.FC<{ seg: Seg; ctx: Ctx; uid: string; pip?: boolea
             smile: emo0.smile + noise(tt * 0.5 + 3, sd) * 0.05 * sw,
             lid: clamp(emo0.lid + noise(tt * 0.3 + 11, sd) * 0.04 * sw),
           };
+          // With one recording for every character, the *picture* has to say who is speaking.
+          // The person holding the line gets a touch more light and the listener a touch less.
+          const holdsLine = speaking && spkNow !== null;
+          const listener = !speaking && spkNow !== null && a.who !== spkNow;
+          const lit = holdsLine ? 1.03 : listener ? 0.975 : 1;
+          const fade = (a.opacity ?? 1) * (listener ? 0.965 : 1);
           return (
             <g
               key={i}
               transform={`translate(${x} ${y}) rotate(${bodyRot} 0 ${520 * s}) scale(${s * bodyScale})`}
-              opacity={a.opacity ?? 1}
-              style={a.blur ? { filter: `blur(${a.blur}px)` } : undefined}
+              opacity={fade}
+              style={{
+                ...(a.blur ? { filter: `blur(${a.blur}px)` } : {}),
+                ...(lit !== 1 ? { filter: `${a.blur ? `blur(${a.blur}px) ` : ''}brightness(${lit}) saturate(${holdsLine ? 1.03 : 0.97})` } : {}),
+              }}
               clipPath={a.clip ? `url(#${a.clip})` : undefined}
             >
               <Character

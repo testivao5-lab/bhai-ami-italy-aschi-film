@@ -348,7 +348,7 @@ export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn =
   const upY = my - 1.5 - jawK * 2.5 - smile * 0.9;
   const lowY = my + 4 + Math.max(2.4, openH * jawK) - smile * 1.6;
   const talking = jawK > 0.035;
-  const mouthPath = `M ${-w} ${corner} C ${-w * 0.62} ${upY - 3 - round * 2} ${-w * 0.34} ${upY - 4} 0 ${upY - 2 - round * 3} C ${w * 0.34} ${upY - 4} ${w * 0.62} ${upY - 3 - round * 2} ${w} ${corner} C ${w * 0.6} ${lowY + 3} ${w * 0.3} ${lowY + 5} 0 ${lowY + 4} C ${-w * 0.3} ${lowY + 5} ${-w * 0.6} ${lowY + 3} ${-w} ${corner} Z`;
+  const mouthPath = `M ${-w} ${corner} C ${-w * 0.52} ${upY - 2 - round * 2} ${-w * 0.26} ${upY - 3.4} 0 ${upY - 2 - round * 3} C ${w * 0.26} ${upY - 3.4} ${w * 0.52} ${upY - 2 - round * 2} ${w} ${corner} C ${w * 0.52} ${lowY + 2} ${w * 0.26} ${lowY + 4} 0 ${lowY + 3.4} C ${-w * 0.26} ${lowY + 4} ${-w * 0.52} ${lowY + 2} ${-w} ${corner} Z`;
   const closedPath = `M ${-w} ${corner} Q ${-w / 2} ${my + 3 - smile * 6} 0 ${my + 2 - smile * 4} Q ${w / 2} ${my + 3 - smile * 6} ${w} ${corner}`;
   const lipT = sp.lipThick ?? 1;
   const lips = sp.lips ?? '#7a3a33';

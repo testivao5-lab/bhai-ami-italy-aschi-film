@@ -576,7 +576,7 @@ SHOTS['04.11'] = [maaSeg([maaCall({ emo: kf([0, 'shock'], [0.4, 'sad']), speak: 
 SHOTS['04.12'] = [maaSeg([maaCall({ emo: 'hurt', look: 'cam' })], cam(MX + 30, 480, 2.5, MX + 30, 480, 2.7))];
 SHOTS['04.13'] = [
   flatSeg([anwarNight({ emo: kf([0, 'sad'], [0.6, 'wet']), turn: (c: Ctx) => -0.2 + 0.9 * smooth((c.p - 0.15) / 0.3), look: (c: Ctx) => ({ x: 0.6, y: 0.4 }) })], cam(AX, 490, 2.6, AX, 490, 2.9), true, { until: 0.5 }),
-  // the phone screen, from his side of the bed: the call is still running
+  // the phone screen, from his side of the bed — a beat of insert, not the whole line
   {
     cam: cam(960, 540, 1.15, 960, 520, 1.3),
     grade: { vig: 0.55 },
@@ -587,8 +587,9 @@ SHOTS['04.13'] = [
         <CallScreen f={c.lf} name="মা" id="cs4" who="maa" accepted sub="১১:৪৮" />
       </Phone>
     ),
-    until: 0.76,
+    until: 0.5,
   },
+  // back on him: the last of the line belongs to his face, not to a screen
   flatSeg([anwarNight({ emo: 'wet', turn: 0.3, look: { x: 0.4, y: 0.3 }, hands: { l: { ...earL, x: -126 }, r: { x: 100, y: 360, grip: 'rest' } } })], cam(AX, 470, 3.0, AX, 470, 2.7), true),
 ];
 SHOTS['04.14'] = [
@@ -651,9 +652,9 @@ SHOTS['05.03'] = [flatSeg([{ who: 'anwar', x: AX, y: 450, emo: 'firm', look: 'ca
 SHOTS['05.04'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: 'neutral', look: 'cam', glow: glowBlue }], cam(RX, 480, 2.3, RX, 480, 2.4), { screen: pipOf(pipAnwar({ emo: 'worried' })) })];
 SHOTS['05.05'] = [
   flatSeg([{ who: 'anwar', x: AX, y: 450, emo: kf([0, 'sad'], [0.5, 'tearful']), look: 'cam', glow: glowBlue }], cam(AX, 480, 2.4, AX, 480, 2.6), false, { until: 0.2, screen: pipOf(pipRafi({ speak: false })) }),
-  kitchenSeg([kitchenAnwar({ speak: false })], kc(1.6, 1.9), { until: 0.36 }),
+  kitchenSeg([kitchenAnwar()], kc(1.6, 1.9), { until: 0.36 }),
   flatSeg([{ who: 'anwar', x: AX, y: 450, emo: 'tired', look: 'cam', glow: glowBlue }], cam(AX, 480, 2.6, AX, 480, 2.8), false, { until: 0.5, screen: pipOf(pipRafi({ speak: false, emo: 'neutral' })) }),
-  kitchenSeg([kitchenAnwar({ speak: false, hands: { l: { x: -100, y: 360, grip: 'open' }, r: (c: Ctx) => ({ x: 70, y: 330, grip: 'fist', prop: <g transform="translate(70 318)">{[0, 1, 2].map((i) => <rect key={i} x={-34 + i * 8} y={-18 - i * 5} width={80} height={36} rx={4} fill={['#7fbf7f', '#8fcf8f', '#9fdf9f'][i]} stroke="#3a6a3a" strokeWidth={2} />)}</g> }) } })], cam(AK, 780, 3.0, AK, 760, 3.3), { until: 0.7 }),
+  kitchenSeg([kitchenAnwar({ hands: { l: { x: -100, y: 360, grip: 'open' }, r: (c: Ctx) => ({ x: 70, y: 330, grip: 'fist', prop: <g transform="translate(70 318)">{[0, 1, 2].map((i) => <rect key={i} x={-34 + i * 8} y={-18 - i * 5} width={80} height={36} rx={4} fill={['#7fbf7f', '#8fcf8f', '#9fdf9f'][i]} stroke="#3a6a3a" strokeWidth={2} />)}</g> }) } })], cam(AK, 780, 3.0, AK, 760, 3.3), { until: 0.7 }),
   flatSeg([{ who: 'anwar', x: AX, y: 450, emo: 'tearful', look: 'cam', glow: glowBlue }], cam(AX, 480, 2.7, AX, 480, 2.9), false, { screen: pipOf(pipRafi({ speak: false, emo: 'shock' })) }),
 ];
 SHOTS['05.06'] = [roomSeg([{ who: 'rafi', x: RX, y: 450, emo: kf([0, 'shock'], [0.5, 'hurt']), look: (c: Ctx) => ({ x: 0, y: smooth(c.p * 1.6) * 0.8 }), glow: glowBlue, speak: false }], cam(RX, 480, 2.6, RX, 480, 2.8), { screen: pipOf(pipAnwar({ emo: 'tearful', speak: false })) })];
@@ -762,7 +763,8 @@ SHOTS['06.10'] = [
     { until: 0.45 }
   ),
   // reverse: the mother listening to her son finally talk like a man
-  evRoom([maaSit({ emo: kf([0, 'worried'], [0.4, 'warm'], [0.8, 'tearful']), look: { x: -0.8, y: 0.1 } }), rafiSit({ emo: 'firm', speak: false })], cam(1480, 500, 2.3, 1480, 490, 2.6), { until: 0.72 }),
+  // over Maa's shoulder — Rafi is still the one talking, so he keeps talking
+  evRoom([maaSit({ emo: kf([0, 'worried'], [0.4, 'warm'], [0.8, 'tearful']), look: { x: -0.8, y: 0.1 } }), rafiSit({ emo: 'firm' })], cam(1480, 500, 2.3, 1480, 490, 2.6), { until: 0.72 }),
   evRoom([rafiSit({ emo: 'softSmile', turn: -0.1, look: 'cam' }), maaSit({ emo: 'warm', speak: false })], cam(RFX + 30, 490, 2.4, RFX + 40, 485, 2.7)),
 ];
 SHOTS['06.11'] = [
