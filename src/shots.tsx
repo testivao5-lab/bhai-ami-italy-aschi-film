@@ -204,10 +204,10 @@ SHOTS['01.10'] = [
   {
     set: restFrontSet,
     actors: [
-      { who: 'anwar', x: 700, y: 450, outfit: 'clean', emo: 'happy', look: 'cam', hands: { l: { x: -150, y: 330, grip: 'rest' }, r: { x: 150, y: 330, grip: 'rest' } } },
-      { who: 'rafi', x: 1180, y: 460, s: 0.98, emo: 'happy', look: 'cam', hands: { l: { x: -140, y: 320, grip: 'rest' }, r: { x: 150, y: 300, grip: 'open' } } },
+      { who: 'anwar', x: 700, y: 450, s: 0.94, outfit: 'clean', emo: 'happy', look: { x: -0.5, y: 0 }, hands: { l: { x: -150, y: 330, grip: 'rest' }, r: { x: 150, y: 330, grip: 'rest' } } },
+      { who: 'rafi', x: 1160, y: 460, s: 1.04, emo: 'happy', look: 'cam', hands: { l: { x: -140, y: 320, grip: 'rest' }, r: { x: 150, y: 300, grip: 'open' } } },
     ],
-    cam: cam(940, 520, 1.15, 960, 500, 1.02),
+    cam: cam(1000, 520, 1.16, 1020, 500, 1.03),
     grade: { glow: '#ffe6b0', glowOp: 0.3, vig: 0.35, sat: 1.08, bright: 1.06 },
     until: 0.82,
   },
@@ -226,7 +226,7 @@ SHOTS['01.14'] = [kitchenSeg([kitchenCall({ emo: 'worried', turn: -0.3, look: 'c
 SHOTS['01.15'] = [roomSeg([rafiCall({ emo: 'softSmile', look: 'cam' })], cam(RX + 40, 470, 2.3, RX + 40, 470, 2.4))];
 SHOTS['01.16'] = [kitchenSeg([kitchenCall({ emo: kf([0, 'worried'], [0.5, 'hurt']), look: { x: 0, y: 0.5 } })], kc(3.8, 4.4, 465), { blurBg: 7 })];
 SHOTS['01.17'] = [
-  kitchenSeg([{ who: 'manager', x: 1290, y: 450, s: 1.12, turn: -0.5, emo: 'busy', look: { x: -0.8, y: 0 }, hands: { r: (c: Ctx) => ({ x: 200 + Math.sin(c.f * 0.5) * 16, y: 140 + Math.cos(c.f * 0.5) * 30, grip: 'open' }), l: { x: -165, y: 250, grip: 'point' } } }], cam(1440, 600, 3.0, 1380, 540, 2.2), { until: 0.72 }),
+  kitchenSeg([{ who: 'manager', x: 1290, y: 450, s: 1.12, turn: -0.5, emo: 'busy', look: { x: -0.8, y: 0 }, hands: { r: (c: Ctx) => ({ x: 200 + Math.sin(c.f * 0.5) * 16, y: 140 + Math.cos(c.f * 0.5) * 30, grip: 'open' }), l: { x: -165, y: 250, grip: 'point' } } }], cam(1400, 520, 2.7, 1350, 505, 2.1), { until: 0.72 }),
   kitchenSeg([kitchenCall({ emo: 'worried', turn: 0.35, look: { x: 0.9, y: 0 } })], kc(2.0, 2.2, 480)),
 ];
 SHOTS['01.18'] = [
@@ -759,13 +759,13 @@ SHOTS['06.10'] = [
       }),
       maaSit(),
     ],
-    cam(RFX + 20, 520, 1.9, RFX + 60, 510, 2.2),
+    cam(1170, 520, 1.9, 1210, 510, 2.2),
     { until: 0.45 }
   ),
   // reverse: the mother listening to her son finally talk like a man
   // over Maa's shoulder — Rafi is still the one talking, so he keeps talking
-  evRoom([maaSit({ emo: kf([0, 'worried'], [0.4, 'warm'], [0.8, 'tearful']), look: { x: -0.8, y: 0.1 } }), rafiSit({ emo: 'firm' })], cam(1480, 500, 2.3, 1480, 490, 2.6), { until: 0.72 }),
-  evRoom([rafiSit({ emo: 'softSmile', turn: -0.1, look: 'cam' }), maaSit({ emo: 'warm', speak: false })], cam(RFX + 30, 490, 2.4, RFX + 40, 485, 2.7)),
+  evRoom([maaSit({ emo: kf([0, 'worried'], [0.4, 'warm'], [0.8, 'tearful']), look: { x: -0.8, y: 0.1 } }), rafiSit({ emo: 'firm' })], cam(1150, 500, 1.95, 1140, 492, 2.15), { until: 0.72 }),
+  evRoom([rafiSit({ emo: 'softSmile', turn: -0.1, look: 'cam' }), maaSit({ emo: 'warm', speak: false })], cam(1180, 490, 2.4, 1190, 485, 2.7)),
 ];
 SHOTS['06.11'] = [
   evRoom(

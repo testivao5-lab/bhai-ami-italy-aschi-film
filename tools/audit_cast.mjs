@@ -85,7 +85,8 @@ for (const shot of tl.shots) {
   }
 }
 
-if (!problems.length) { console.log('OK every line is mouthed by its own speaker, alone'); process.exit(0); }
+const strict = process.argv.includes('--strict');
+if (!problems.length) { console.log(`OK every line is mouthed by its own speaker, alone${strict ? '' : ''}`); process.exit(0); }
 
 const byShot = new Map();
 for (const p of problems) {
