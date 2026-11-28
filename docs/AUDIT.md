@@ -88,3 +88,28 @@ Findings and fixes:
   - `01.10` dream two-shot: same problem between the brothers (anwar 0.90, rafi 1.12).
   - `03.08 / 07.04 / 07.11 / 08.05` phone-screen lines: the insert used to cut to a silent face while the message was still being read → inserts hold the full read, and `07.11` now ends on Rafi's *reaction* (`speak:false`) instead of a mouth moving under a text.
 - Text messages are exempt by design: the words on the screen are the speaker.
+
+---
+
+# Audit pass 11 — lip-sync, frame by frame, against the audio
+
+The complaint ("the words of one person come out of another's mouth") is now tested as a
+*property of the frames*, not of the shot list. Everything below is measured on the real
+tracks and the real shot table:
+
+| Check | Result |
+|-------|--------|
+| frames inside a line where `speech.json` credits the mouth to someone else | **0 / 137 lines** (7,379 frames checked) |
+| `speech.json` windows that overlap each other (two people talking at once) | **0 of 137** |
+| segments where the same character is drawn twice (self-duet) | **0** |
+| voiced frames carried by the speaker's own face (size + position) | **2518 / 2518** (`node tools/audit_face.mjs`) |
+| lines whose audio is shorter than their text (text spoken by nobody) | **0** |
+| silent stretches inside a line window (mouth moving in silence) | **0** (6-point RMS profile of every line against `voice.wav`) |
+| envelope vs text length outliers | only genuinely short replies (01.09 "কী বললি?", 02.12 "তোর ছোট ভাই?", 08.11 "ভাই, খাইছস?") |
+
+What this means: under the current cut, a line's voice, the name tag, and the moving mouth
+belong to the same person on every single frame. The illusion of "someone else saying it"
+now can only come from the *voice itself* — the supplied recording is one synthetic narrator
+performing every character (and, being a TTS read of the whole script, it also speaks the
+narration). The film cannot re-voice that without replacing the operator's own audio, which
+is explicitly not allowed.
