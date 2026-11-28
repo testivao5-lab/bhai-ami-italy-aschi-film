@@ -1,0 +1,517 @@
+import React from 'react';
+import { clamp, lerp, noise, shade, smooth, Vec } from './util';
+
+// ───────────────────────────── Types ─────────────────────────────
+export type Who = 'anwar' | 'rafi' | 'maa' | 'naim' | 'sohel' | 'manager';
+
+export interface Emo {
+  smile: number; // -1 frown … 1 big smile
+  browIn: number; // -1 angry (inner down) … 1 sad/worried (inner up)
+  browY: number; // -1 low … 1 raised
+  lid: number; // 0 open … 1 closed (droop/squint)
+  eyeOpen: number; // eye size multiplier
+  mouthBase: number; // resting mouth opening
+  blush: number;
+  tear: number;
+  tilt: number; // head tilt in degrees
+  slump: number; // shoulders drop / head forward
+}
+
+export const EMO = {
+  neutral: { smile: 0.08, browIn: 0, browY: 0, lid: 0, eyeOpen: 1, mouthBase: 0, blush: 0, tear: 0, tilt: 0, slump: 0 },
+  happy: { smile: 0.95, browIn: 0, browY: 0.45, lid: 0.12, eyeOpen: 1.03, mouthBase: 0.08, blush: 0.35, tear: 0, tilt: 2, slump: 0 },
+  softSmile: { smile: 0.5, browIn: 0.15, browY: 0.1, lid: 0.12, eyeOpen: 1, mouthBase: 0, blush: 0.2, tear: 0, tilt: 1.5, slump: 0 },
+  tired: { smile: -0.08, browIn: 0.25, browY: -0.25, lid: 0.42, eyeOpen: 0.95, mouthBase: 0, blush: 0, tear: 0, tilt: -1, slump: 0.7 },
+  tiredSmile: { smile: 0.35, browIn: 0.35, browY: -0.1, lid: 0.38, eyeOpen: 0.95, mouthBase: 0, blush: 0, tear: 0, tilt: 0, slump: 0.5 },
+  worried: { smile: -0.3, browIn: 0.85, browY: 0.3, lid: 0.05, eyeOpen: 1.1, mouthBase: 0.02, blush: 0, tear: 0, tilt: -2, slump: 0.3 },
+  shock: { smile: -0.1, browIn: 0.3, browY: 1, lid: 0, eyeOpen: 1.4, mouthBase: 0.3, blush: 0, tear: 0, tilt: 0, slump: 0 },
+  sad: { smile: -0.75, browIn: 1, browY: -0.1, lid: 0.3, eyeOpen: 0.98, mouthBase: 0, blush: 0.1, tear: 0, tilt: -3, slump: 0.8 },
+  tearful: { smile: -0.7, browIn: 1, browY: -0.05, lid: 0.28, eyeOpen: 1.02, mouthBase: 0.02, blush: 0.25, tear: 1, tilt: -3, slump: 0.9 },
+  hurt: { smile: -0.5, browIn: -0.55, browY: -0.25, lid: 0.18, eyeOpen: 1, mouthBase: 0, blush: 0.1, tear: 0, tilt: 0, slump: 0.4 },
+  firm: { smile: -0.12, browIn: -0.45, browY: -0.05, lid: 0.08, eyeOpen: 1, mouthBase: 0, blush: 0, tear: 0, tilt: 0, slump: 0 },
+  relief: { smile: 0.42, browIn: 0.3, browY: 0.1, lid: 0.25, eyeOpen: 0.98, mouthBase: 0.02, blush: 0.15, tear: 0, tilt: 1, slump: 0.1 },
+  doubt: { smile: -0.2, browIn: -0.2, browY: 0.2, lid: 0.22, eyeOpen: 1, mouthBase: 0, blush: 0, tear: 0, tilt: 3, slump: 0 },
+  busy: { smile: -0.25, browIn: -0.6, browY: 0.1, lid: 0, eyeOpen: 1.1, mouthBase: 0.05, blush: 0.15, tear: 0, tilt: 0, slump: 0 },
+  sleep: { smile: 0.05, browIn: 0.2, browY: -0.2, lid: 0.96, eyeOpen: 1, mouthBase: 0, blush: 0, tear: 0, tilt: -2, slump: 1 },
+  closed: { smile: 0.3, browIn: 0.4, browY: 0, lid: 0.96, eyeOpen: 1, mouthBase: 0, blush: 0.15, tear: 0, tilt: 3, slump: 0.6 },
+  wet: { smile: -0.45, browIn: 0.1, browY: -0.15, lid: 0.15, eyeOpen: 1.02, mouthBase: 0, blush: 0.2, tear: 0.7, tilt: 0, slump: 0.5 },
+  warm: { smile: 0.3, browIn: 0.5, browY: 0.1, lid: 0.15, eyeOpen: 1, mouthBase: 0, blush: 0.1, tear: 0, tilt: 2, slump: 0.1 },
+} satisfies Record<string, Emo>;
+export type EmoKey = keyof typeof EMO;
+
+export const mixEmo = (a: Emo, b: Emo, t: number): Emo => {
+  const o = {} as Emo;
+  (Object.keys(a) as (keyof Emo)[]).forEach((k) => (o[k] = lerp(a[k], b[k], t)));
+  return o;
+};
+
+export type Grip = 'rest' | 'open' | 'phone' | 'fist' | 'point';
+export interface HandSpec {
+  x: number;
+  y: number;
+  grip?: Grip;
+  rot?: number; // phone rotation (deg)
+  prop?: React.ReactNode; // drawn under the fingers, in world axes at the wrist
+  hidden?: boolean;
+}
+
+export interface CharProps {
+  who: Who;
+  uid: string;
+  f: number;
+  emo: Emo;
+  mouth: { open: number; wide: number };
+  turn?: number; // -1 looks left … 1 looks right (head turn)
+  look?: Vec; // gaze offset, -1…1
+  hands?: { l?: HandSpec; r?: HandSpec };
+  outfit?: 'default' | 'clean';
+  child?: boolean;
+  glow?: string;
+  seed?: number;
+  sway?: number;
+  noArms?: boolean;
+}
+
+interface Spec {
+  skin: string;
+  hair: string;
+  hairStyle: 'short' | 'quiff' | 'bun' | 'slick' | 'crop';
+  outfit: 'apron' | 'shirt' | 'saree' | 'tshirt' | 'chef';
+  top: string;
+  accent: string;
+  sleeve: number;
+  bags?: boolean;
+  stubble?: number;
+  mustache?: boolean;
+  wrinkles?: boolean;
+  grey?: boolean;
+  headW?: number;
+  eye?: string;
+  lips?: string;
+}
+
+const SPECS: Record<Who, Spec> = {
+  anwar: { skin: '#c68c60', hair: '#14100d', hairStyle: 'short', outfit: 'apron', top: '#2f3138', accent: '#1d1e23', sleeve: 0.34, bags: true, stubble: 0.22, eye: '#2a1a10' },
+  rafi: { skin: '#cd9564', hair: '#15110e', hairStyle: 'quiff', outfit: 'shirt', top: '#3f7f89', accent: '#2f636c', sleeve: 0.5, eye: '#2a1a10' },
+  maa: { skin: '#bd8458', hair: '#2b2526', hairStyle: 'bun', outfit: 'saree', top: '#8c2f3b', accent: '#d8b05a', sleeve: 0.4, wrinkles: true, grey: true, eye: '#2a1a10', lips: '#8c4a3c' },
+  naim: { skin: '#b67e53', hair: '#12100e', hairStyle: 'crop', outfit: 'tshirt', top: '#6c7482', accent: '#565d69', sleeve: 0.34, stubble: 0.5, eye: '#2a1a10' },
+  sohel: { skin: '#d19b6a', hair: '#1a130f', hairStyle: 'quiff', outfit: 'shirt', top: '#bd7a3c', accent: '#97592a', sleeve: 0.45, eye: '#2a1a10' },
+  manager: { skin: '#e0ab84', hair: '#1b1612', hairStyle: 'slick', outfit: 'chef', top: '#f2efe9', accent: '#b8352f', sleeve: 0.5, mustache: true, headW: 1.07, eye: '#3b2a1c' },
+};
+
+const OUT = '#2b1a14';
+
+// ───────────────────────────── Hands & arms ─────────────────────────────
+const Hand: React.FC<{ spec: HandSpec; skin: string; ang: number; side: 1 | -1 }> = ({ spec, skin, ang, side }) => {
+  const grip = spec.grip ?? 'rest';
+  const dark = shade(skin, -0.25);
+  if (grip === 'phone') {
+    const r = spec.rot ?? 0;
+    return (
+      <g transform={`translate(${spec.x} ${spec.y}) rotate(${r})`}>
+        <rect x={-29} y={-112} width={58} height={116} rx={9} fill="#16181d" stroke="#050607" strokeWidth={2} />
+        <rect x={-23} y={-106} width={20} height={20} rx={6} fill="#262a31" />
+        <circle cx={-13} cy={-96} r={5} fill="#0a0b0d" />
+        <rect x={-26} y={-46} width={52} height={50} rx={16} fill={skin} stroke={OUT} strokeWidth={2.5} />
+        {[-34, -24, -14].map((y) => (
+          <path key={y} d={`M ${-24} ${y} Q 0 ${y + 4} ${24} ${y}`} stroke={dark} strokeWidth={2} fill="none" />
+        ))}
+        <ellipse cx={side * 25} cy={-26} rx={9} ry={19} transform={`rotate(${side * -14} ${side * 25} -26)`} fill={skin} stroke={OUT} strokeWidth={2.5} />
+      </g>
+    );
+  }
+  return (
+    <g transform={`translate(${spec.x} ${spec.y}) rotate(${ang})`}>
+      {grip === 'fist' ? (
+        <>
+          <rect x={-20} y={-6} width={40} height={42} rx={16} fill={skin} stroke={OUT} strokeWidth={2.5} />
+          <path d="M -17 14 Q 0 18 17 14 M -17 24 Q 0 28 17 24" stroke={dark} strokeWidth={2} fill="none" />
+          <ellipse cx={-side * 20} cy={8} rx={8} ry={16} transform={`rotate(${-side * 20} ${-side * 20} 8)`} fill={skin} stroke={OUT} strokeWidth={2.5} />
+        </>
+      ) : (
+        <>
+          <path d="M -18 -6 L 18 -6 L 18 30 C 18 56 -18 56 -18 30 Z" fill={skin} stroke={OUT} strokeWidth={2.5} />
+          <path d="M -9 34 L -9 50 M 0 36 L 0 54 M 9 34 L 9 50" stroke={dark} strokeWidth={2} fill="none" strokeLinecap="round" />
+          {grip === 'point' && (
+            <rect x={-5} y={30} width={11} height={52} rx={5.5} fill={skin} stroke={OUT} strokeWidth={2.5} />
+          )}
+          <ellipse cx={-side * 21} cy={12} rx={8.5} ry={19} transform={`rotate(${-side * 24} ${-side * 21} 12)`} fill={skin} stroke={OUT} strokeWidth={2.5} />
+        </>
+      )}
+    </g>
+  );
+};
+
+const Arm: React.FC<{ S: Vec; T: Vec; side: 1 | -1; skin: string; sleeve: string; sleeveLen: number; hand: HandSpec }> = ({ S, T, side, skin, sleeve, sleeveLen, hand }) => {
+  const L1 = 138;
+  const L2 = 126;
+  const dx = T.x - S.x;
+  const dy = T.y - S.y;
+  const d = clamp(Math.hypot(dx, dy), 30, L1 + L2 - 3);
+  const ux = dx / Math.hypot(dx, dy) || 0;
+  const uy = dy / Math.hypot(dx, dy) || 1;
+  const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  const px = S.x + ux * a;
+  const py = S.y + uy * a;
+  const c1 = { x: px - uy * h, y: py + ux * h };
+  const c2 = { x: px + uy * h, y: py - ux * h };
+  const score = (c: Vec) => side * (c.x - S.x) * 0.7 + (c.y - S.y) * 0.5;
+  const E = score(c1) > score(c2) ? c1 : c2;
+  const W = { x: S.x + ux * d, y: S.y + uy * d };
+  const fore = Math.atan2(W.y - E.y, W.x - E.x);
+  const ang = (fore * 180) / Math.PI - 90;
+  // sleeve end along S→E→W polyline
+  const total = L1 + L2;
+  const dist = sleeveLen * total;
+  let sx: number, sy: number;
+  if (dist <= L1) {
+    sx = lerp(S.x, E.x, dist / L1);
+    sy = lerp(S.y, E.y, dist / L1);
+  } else {
+    const k = clamp((dist - L1) / L2);
+    sx = lerp(E.x, W.x, k);
+    sy = lerp(E.y, W.y, k);
+  }
+  const sleeveD = dist <= L1 ? `M ${S.x} ${S.y} L ${sx} ${sy}` : `M ${S.x} ${S.y} L ${E.x} ${E.y} L ${sx} ${sy}`;
+  return (
+    <g>
+      <path d={`M ${S.x} ${S.y} L ${E.x} ${E.y} L ${W.x} ${W.y}`} stroke={OUT} strokeWidth={46} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d={`M ${S.x} ${S.y} L ${E.x} ${E.y} L ${W.x} ${W.y}`} stroke={skin} strokeWidth={41} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d={sleeveD} stroke={OUT} strokeWidth={60} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d={sleeveD} stroke={sleeve} strokeWidth={55} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      {hand.prop}
+      {!hand.hidden && <Hand spec={{ ...hand, x: W.x, y: W.y }} skin={skin} ang={ang} side={side} />}
+    </g>
+  );
+};
+
+// ───────────────────────────── Hair ─────────────────────────────
+const hairFront = (style: Spec['hairStyle']) => {
+  switch (style) {
+    case 'short':
+      return 'M -100 -12 C -116 -118 -56 -154 2 -154 C 62 -154 114 -118 100 -12 C 98 -46 88 -74 62 -90 C 34 -72 -4 -84 -30 -94 C -58 -84 -84 -66 -100 -12 Z';
+    case 'quiff':
+      return 'M -101 -10 C -120 -122 -60 -168 4 -170 C 68 -170 118 -122 101 -10 C 98 -50 90 -80 60 -94 C 40 -80 14 -104 -14 -108 C -46 -100 -80 -72 -101 -10 Z';
+    case 'crop':
+      return 'M -100 -14 C -112 -116 -56 -148 0 -148 C 58 -148 112 -116 100 -14 C 98 -50 86 -72 66 -84 C 30 -78 -30 -80 -66 -84 C -88 -70 -98 -44 -100 -14 Z';
+    case 'slick':
+      return 'M -99 -18 C -112 -108 -58 -146 0 -146 C 58 -146 112 -108 99 -18 C 97 -52 88 -74 66 -90 C 30 -100 -30 -100 -66 -90 C -88 -74 -97 -52 -99 -18 Z';
+    case 'bun':
+    default:
+      return 'M -100 -6 C -112 -112 -56 -150 0 -150 C 56 -150 112 -112 100 -6 C 96 -40 84 -66 56 -86 C 34 -94 10 -92 0 -90 C -10 -92 -34 -94 -56 -86 C -84 -66 -96 -40 -100 -6 Z';
+  }
+};
+
+// ───────────────────────────── Character ─────────────────────────────
+export const Character: React.FC<CharProps> = ({ who, uid, f, emo, mouth, turn = 0, look = { x: 0, y: 0 }, hands, outfit = 'default', child, glow, seed = 1, sway = 1, noArms }) => {
+  const base = SPECS[who];
+  const sp: Spec =
+    who === 'anwar' && outfit === 'clean'
+      ? { ...base, outfit: 'shirt', top: '#5a8dbb', accent: '#46749c', sleeve: 0.5, bags: false, stubble: 0 }
+      : base;
+  const t = f / 30;
+  const breath = Math.sin(t * 2.1 + seed);
+  const speaking = mouth.open > 0.05;
+  const bobY = breath * 1.6 + mouth.open * 2.4 * sway + noise(t * 0.8, seed) * 1.5 * sway;
+  const bobX = noise(t * 0.55 + 4, seed) * 2.5 * sway;
+  const headRot = emo.tilt + noise(t * 0.7 + 9, seed) * 1.6 * sway + (speaking ? noise(t * 3.2, seed + 3) * 1.4 : 0) - turn * 3;
+  const slump = emo.slump * 11;
+  // blink — deterministic
+  const period = 96 + ((seed * 37) % 41);
+  const ph = (f + seed * 23) % period;
+  const blinkAmt = ph < 6 ? Math.sin((ph / 6) * Math.PI) : 0;
+  const lid = clamp(Math.max(emo.lid, blinkAmt));
+  // face geometry
+  const hw = (sp.headW ?? 1) * (child ? 0.86 : 1);
+  const turnX = turn * 17;
+  const eyeSc = child ? 1.22 : 1;
+  const eyeRy = 13.5 * emo.eyeOpen * eyeSc;
+  const eyeRx = 20 * eyeSc;
+  const ex = 37;
+  const ey = -4;
+  const gx = clamp(look.x) * 7.5 + turn * 3;
+  const gy = clamp(look.y) * 5;
+  // brows
+  const browBase = -37 - emo.browY * 11 - (emo.eyeOpen - 1) * 14;
+  const inY = browBase - emo.browIn * 10;
+  const outY = browBase + emo.browIn * 4 + 2;
+  const browW = who === 'manager' ? 9 : 7.5;
+  // mouth
+  const open = clamp(mouth.open * 0.95 + emo.mouthBase);
+  const w = 25 + mouth.wide * 9 + emo.smile * 9 - (open > 0.5 ? 2 : 0);
+  const my = 74;
+  const corner = my - emo.smile * 13 + (emo.smile < 0 ? 0 : 0);
+  const upY = my - 5 - open * 4 + emo.smile * 1.5;
+  const lowY = my + 5 + open * 38;
+  const mouthPath = `M ${-w} ${corner} Q ${-w / 2} ${upY - 1} 0 ${upY} Q ${w / 2} ${upY - 1} ${w} ${corner} Q ${w / 2} ${lowY} 0 ${lowY + 3} Q ${-w / 2} ${lowY} ${-w} ${corner} Z`;
+  const closedPath = `M ${-w} ${corner} Q ${-w / 2} ${my + 3 - emo.smile * 6} 0 ${my + 2 - emo.smile * 4} Q ${w / 2} ${my + 3 - emo.smile * 6} ${w} ${corner}`;
+  const skin = sp.skin;
+  const skinD = shade(skin, -0.18);
+  const skinL = shade(skin, 0.14);
+  const clipEye = `${uid}-ce`;
+  const clipMouth = `${uid}-cm`;
+  const clipHead = `${uid}-ch`;
+  const gradFace = `${uid}-gf`;
+  const gradGlow = `${uid}-gg`;
+  const shoulderY = 150;
+  const S_l: Vec = { x: -102, y: shoulderY + 14 + slump * 0.5 };
+  const S_r: Vec = { x: 102, y: shoulderY + 14 + slump * 0.5 };
+  const idleL: HandSpec = { x: -168 + noise(t * 0.4, seed) * 5, y: 395 + breath * 3, grip: 'rest' };
+  const idleR: HandSpec = { x: 168 + noise(t * 0.4 + 7, seed) * 5, y: 395 + breath * 3, grip: 'rest' };
+  const hl = hands?.l ?? idleL;
+  const hr = hands?.r ?? idleR;
+  const torsoSc = child ? 0.82 : 1;
+  const headPath = 'M -92 -12 C -94 -102 -52 -126 0 -126 C 52 -126 94 -102 92 -12 C 91 56 56 118 0 124 C -56 118 -91 56 -92 -12 Z';
+
+  return (
+    <g>
+      <defs>
+        <clipPath id={clipHead}>
+          <path d={headPath} />
+        </clipPath>
+        <linearGradient id={gradFace} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#000" stopOpacity="0" />
+          <stop offset="0.55" stopColor="#000" stopOpacity="0.02" />
+          <stop offset="1" stopColor="#3a1405" stopOpacity="0.2" />
+        </linearGradient>
+        <radialGradient id={gradGlow} cx="0.5" cy="0.6" r="0.7">
+          <stop offset="0" stopColor={glow ?? '#fff'} stopOpacity="0.45" />
+          <stop offset="1" stopColor={glow ?? '#fff'} stopOpacity="0" />
+        </radialGradient>
+        <clipPath id={clipMouth}>
+          <path d={mouthPath} />
+        </clipPath>
+      </defs>
+
+      {/* ───── body (breathing) ───── */}
+      <g transform={`translate(0 ${slump * 0.35}) scale(${torsoSc} ${(1 + breath * 0.008) * torsoSc})`} style={{ transformOrigin: '0px 130px' }}>
+        {!noArms && <Arm S={S_l} T={{ x: hl.x, y: hl.y }} side={-1} skin={skin} sleeve={sp.outfit === 'saree' ? '#e9dcc0' : sp.top} sleeveLen={sp.sleeve} hand={hl} />}
+        <Torso sp={sp} skin={skin} uid={uid} />
+        {!noArms && <Arm S={S_r} T={{ x: hr.x, y: hr.y }} side={1} skin={skin} sleeve={sp.outfit === 'saree' ? '#e9dcc0' : sp.top} sleeveLen={sp.sleeve} hand={hr} />}
+      </g>
+      {/* neck */}
+      <g transform={`translate(${bobX * 0.4} ${slump * 0.4})`}>
+        <path d="M -42 70 L -44 150 Q 0 176 44 150 L 42 70 Z" fill={skinD} stroke={OUT} strokeWidth={2.5} />
+        <path d="M -42 70 L 42 70 L 40 112 Q 0 134 -40 112 Z" fill={shade(skin, -0.32)} opacity={0.55} />
+      </g>
+
+      {/* ───── head ───── */}
+      <g transform={`translate(${bobX} ${bobY + slump}) rotate(${headRot} 0 110)`}>
+        <g transform={`scale(${hw * Math.cos(turn * 0.28)} ${child ? 0.92 : 1})`}>
+          {/* back hair & bun */}
+          {sp.hairStyle === 'bun' && (
+            <>
+              <circle cx={-turn * 10} cy={-128} r={46} fill={sp.hair} stroke={OUT} strokeWidth={2.5} />
+              <path d="M -30 -138 Q 0 -160 30 -138" stroke="#756f6c" strokeWidth={3} fill="none" opacity={0.7} />
+            </>
+          )}
+          <path d="M -96 -20 C -104 -126 -52 -156 0 -156 C 52 -156 104 -126 96 -20 L 90 20 L -90 20 Z" fill={sp.hair} />
+          {/* ears */}
+          <g>
+            <ellipse cx={-92 + turnX * 0.3} cy={6} rx={15} ry={26} fill={skin} stroke={OUT} strokeWidth={2.5} />
+            <ellipse cx={-92 + turnX * 0.3} cy={8} rx={7} ry={14} fill={skinD} opacity={0.5} />
+            <ellipse cx={92 + turnX * 0.3} cy={6} rx={15} ry={26} fill={skin} stroke={OUT} strokeWidth={2.5} />
+            <ellipse cx={92 + turnX * 0.3} cy={8} rx={7} ry={14} fill={skinD} opacity={0.5} />
+          </g>
+          {/* face */}
+          <path d={headPath} fill={skin} stroke={OUT} strokeWidth={3} />
+          <g clipPath={`url(#${clipHead})`}>
+            <rect x={-100} y={-130} width={200} height={260} fill={`url(#${gradFace})`} />
+            {/* cheek light */}
+            <ellipse cx={-48 + turnX * 0.5} cy={34} rx={30} ry={22} fill={skinL} opacity={0.25} />
+            {/* jaw shadow */}
+            <path d="M -92 30 C -80 100 -40 128 0 128 C 40 128 80 100 92 30 C 70 70 40 98 0 98 C -40 98 -70 70 -92 30 Z" fill={skinD} opacity={0.35} />
+            {sp.stubble ? (
+              <path d="M -90 18 C -84 84 -48 118 0 122 C 48 118 84 84 90 18 C 70 52 44 60 0 60 C -44 60 -70 52 -90 18 Z" fill="#150d09" opacity={sp.stubble * 0.5} />
+            ) : null}
+            {glow && <ellipse cx={0} cy={30} rx={110} ry={110} fill={`url(#${gradGlow})`} />}
+            {/* forehead shadow from hair */}
+            <rect x={-100} y={-100} width={200} height={50} fill="#000" opacity={0.08} />
+          </g>
+
+          {/* features, shifted by head-turn */}
+          <g transform={`translate(${turnX} 0)`}>
+            {/* blush */}
+            {emo.blush > 0.02 && (
+              <>
+                <ellipse cx={-56} cy={44} rx={22} ry={13} fill="#e0524a" opacity={emo.blush * 0.35} />
+                <ellipse cx={56} cy={44} rx={22} ry={13} fill="#e0524a" opacity={emo.blush * 0.35} />
+              </>
+            )}
+            {/* eyes */}
+            {[-1, 1].map((sd) => {
+              const cx = sd * ex;
+              const id = `${clipEye}${sd}`;
+              return (
+                <g key={sd}>
+                  <clipPath id={id}>
+                    <ellipse cx={cx} cy={ey} rx={eyeRx} ry={Math.max(eyeRy, 1)} />
+                  </clipPath>
+                  <ellipse cx={cx} cy={ey} rx={eyeRx + 2} ry={Math.max(eyeRy + 2, 1)} fill={skinD} opacity={0.45} />
+                  <ellipse cx={cx} cy={ey} rx={eyeRx} ry={Math.max(eyeRy, 1)} fill="#f7f3ec" />
+                  <g clipPath={`url(#${id})`}>
+                    <circle cx={cx + gx} cy={ey + gy} r={10.5 * eyeSc} fill={sp.eye ?? '#2a1a10'} />
+                    <circle cx={cx + gx} cy={ey + gy} r={5.2 * eyeSc} fill="#07050a" />
+                    <circle cx={cx + gx - 3.5} cy={ey + gy - 4} r={2.8} fill="#fff" opacity={0.95} />
+                    {/* eyelid */}
+                    <rect x={cx - eyeRx - 3} y={ey - eyeRy - 4} width={eyeRx * 2 + 6} height={4 + eyeRy * 2 * lid} fill={skin} />
+                    <path d={`M ${cx - eyeRx - 3} ${ey - eyeRy + eyeRy * 2 * lid} L ${cx + eyeRx + 3} ${ey - eyeRy + eyeRy * 2 * lid}`} stroke={OUT} strokeWidth={3} />
+                  </g>
+                  <path d={`M ${cx - eyeRx} ${ey} Q ${cx} ${ey - eyeRy * 2 * (1 - lid * 0.55) + (lid > 0.9 ? eyeRy * 1.4 : 0)} ${cx + eyeRx} ${ey}`} stroke={OUT} strokeWidth={3.4} fill="none" strokeLinecap="round" />
+                  {sp.bags && <path d={`M ${cx - 17} ${ey + 20} Q ${cx} ${ey + 28} ${cx + 17} ${ey + 20}`} stroke={skinD} strokeWidth={3.5} fill="none" opacity={0.8} strokeLinecap="round" />}
+                  {sp.wrinkles && <path d={`M ${cx - 20} ${ey + 22} Q ${cx} ${ey + 27} ${cx + 20} ${ey + 21}`} stroke={skinD} strokeWidth={2} fill="none" opacity={0.7} />}
+                  {emo.tear > 0.05 && (
+                    <>
+                      <ellipse cx={cx} cy={ey + eyeRy * 0.9} rx={eyeRx * 0.9} ry={3 + emo.tear * 2.5} fill="#bfe3f5" opacity={0.65} />
+                      <path
+                        d={`M ${cx + sd * 6} ${ey + eyeRy} q ${sd * 3} ${14 + ((f * 0.5) % 40)} ${sd * 1} ${24 + ((f * 0.5) % 40)}`}
+                        stroke="#cdeaf7"
+                        strokeWidth={3.5}
+                        strokeLinecap="round"
+                        fill="none"
+                        opacity={emo.tear * 0.8 * (1 - ((f * 0.5) % 40) / 52)}
+                      />
+                    </>
+                  )}
+                </g>
+              );
+            })}
+            {/* brows */}
+            <path d={`M ${-ex - 22} ${outY} Q ${-ex} ${(inY + outY) / 2 - 6} ${-ex + 21} ${inY}`} stroke={sp.hair} strokeWidth={browW} strokeLinecap="round" fill="none" />
+            <path d={`M ${ex + 22} ${outY} Q ${ex} ${(inY + outY) / 2 - 6} ${ex - 21} ${inY}`} stroke={sp.hair} strokeWidth={browW} strokeLinecap="round" fill="none" />
+            {/* nose */}
+            <path d={`M ${turn * 4} -2 C ${-4 + turn * 4} 22 -15 32 -10 38 C -5 44 5 44 10 38 C 14 32 4 22 ${5 + turn * 4} -2`} stroke={skinD} strokeWidth={3.2} fill="none" strokeLinecap="round" />
+            <ellipse cx={-6 + turn * 3} cy={39} rx={3} ry={2} fill="#3a1e12" opacity={0.5} />
+            <ellipse cx={6 + turn * 3} cy={39} rx={3} ry={2} fill="#3a1e12" opacity={0.5} />
+            <ellipse cx={-3 + turn * 3} cy={24} rx={4} ry={9} fill={skinL} opacity={0.35} />
+            {sp.wrinkles && (
+              <>
+                <path d="M -34 52 Q -38 66 -30 80" stroke={skinD} strokeWidth={2.2} fill="none" opacity={0.7} />
+                <path d="M 34 52 Q 38 66 30 80" stroke={skinD} strokeWidth={2.2} fill="none" opacity={0.7} />
+                <path d="M -40 -64 Q 0 -70 40 -64 M -34 -76 Q 0 -80 34 -76" stroke={skinD} strokeWidth={2} fill="none" opacity={0.4} />
+              </>
+            )}
+            {/* mouth */}
+            {open > 0.07 ? (
+              <g>
+                <path d={mouthPath} fill="#4a1a1c" />
+                <g clipPath={`url(#${clipMouth})`}>
+                  <rect x={-w} y={upY - 2} width={w * 2} height={Math.min(11, 3 + open * 14)} fill="#f4efe6" />
+                  <ellipse cx={0} cy={lowY - 2} rx={w * 0.55} ry={8 + open * 6} fill="#c4575a" />
+                </g>
+                <path d={mouthPath} stroke={sp.lips ?? '#6d2f2a'} strokeWidth={3.2} fill="none" strokeLinejoin="round" />
+              </g>
+            ) : (
+              <g>
+                <path d={closedPath} stroke={sp.lips ?? '#6d2f2a'} strokeWidth={4} fill="none" strokeLinecap="round" />
+                {emo.smile < -0.05 && <path d={`M ${-w * 0.35} ${my + 12} Q 0 ${my + 17} ${w * 0.35} ${my + 12}`} stroke={skinD} strokeWidth={2.5} fill="none" opacity={0.4} />}
+              </g>
+            )}
+            {sp.mustache && (
+              <path d={`M ${-w - 6} ${my - 7} C ${-w * 0.4} ${my - 24} -4 ${my - 20} 0 ${my - 11} C 4 ${my - 20} ${w * 0.4} ${my - 24} ${w + 6} ${my - 7} C ${w * 0.5} ${my - 14} 6 ${my - 8} 0 ${my - 8} C -6 ${my - 8} ${-w * 0.5} ${my - 14} ${-w - 6} ${my - 7} Z`} fill={sp.hair} />
+            )}
+          </g>
+
+          {/* hair (front) */}
+          <path d={hairFront(sp.hairStyle)} fill={sp.hair} stroke="#000" strokeOpacity={0.5} strokeWidth={1.5} />
+          <path d={hairFront(sp.hairStyle)} fill="none" />
+          {sp.grey && (
+            <path d="M -96 -12 C -90 -70 -60 -96 -40 -100 M 96 -12 C 90 -70 60 -96 40 -100" stroke="#8a8582" strokeWidth={5} fill="none" opacity={0.75} />
+          )}
+          <path d="M -58 -118 Q -20 -140 24 -134" stroke="#fff" strokeWidth={4} opacity={0.12} fill="none" strokeLinecap="round" />
+          {/* saree veil */}
+          {sp.outfit === 'saree' && (
+            <g>
+              <path d="M -112 70 C -126 -60 -92 -150 0 -158 C 92 -150 126 -60 112 70 C 108 20 98 -40 78 -76 C 40 -100 -40 -100 -78 -76 C -98 -40 -108 20 -112 70 Z" fill={sp.top} stroke={OUT} strokeWidth={2.5} />
+              <path d="M -104 64 C -118 -56 -86 -144 0 -150 C 86 -144 118 -56 104 64" stroke={sp.accent} strokeWidth={4} fill="none" />
+            </g>
+          )}
+        </g>
+      </g>
+    </g>
+  );
+};
+
+// ───────────────────────────── Torso / outfits ─────────────────────────────
+const Torso: React.FC<{ sp: Spec; skin: string; uid: string }> = ({ sp, skin, uid }) => {
+  const body = 'M -74 128 C -126 136 -170 162 -180 240 L -190 560 L 190 560 L 180 240 C 170 162 126 136 74 128 Q 0 160 -74 128 Z';
+  const topD = shade(sp.top, -0.28);
+  const clip = `${uid}-tc`;
+  return (
+    <g>
+      <defs>
+        <clipPath id={clip}>
+          <path d={body} />
+        </clipPath>
+      </defs>
+      <path d={body} fill={sp.outfit === 'saree' ? '#eadfc6' : sp.top} stroke={OUT} strokeWidth={3} />
+      <g clipPath={`url(#${clip})`}>
+        {/* shoulder shading */}
+        <path d="M 60 130 C 130 140 176 170 184 260 L 190 560 L 120 560 C 130 400 120 250 60 130 Z" fill="#000" opacity={0.14} />
+        <path d="M -60 134 C -110 150 -150 186 -156 260 L -160 560 L -190 560 L -180 240 C -170 162 -126 136 -74 128 Z" fill="#fff" opacity={0.06} />
+        {sp.outfit === 'tshirt' && (
+          <>
+            <path d="M -66 128 Q 0 170 66 128 L 54 120 Q 0 150 -54 120 Z" fill={topD} />
+            <path d="M -48 280 Q 0 296 48 280" stroke={topD} strokeWidth={3} fill="none" opacity={0.35} />
+          </>
+        )}
+        {sp.outfit === 'shirt' && (
+          <>
+            <path d="M -62 126 L -8 196 L -4 130 Z M 62 126 L 8 196 L 4 130 Z" fill={shade(sp.top, 0.2)} stroke={OUT} strokeWidth={2} />
+            <path d="M 0 190 L 0 560" stroke={topD} strokeWidth={3} />
+            {[230, 300, 370, 440].map((y) => (
+              <circle key={y} cx={9} cy={y} r={4} fill={shade(sp.top, 0.45)} />
+            ))}
+            <path d="M -150 200 L -150 560 M -100 200 L -100 560 M 100 200 L 100 560 M 150 200 L 150 560" stroke={topD} strokeWidth={2} opacity={0.25} />
+          </>
+        )}
+        {sp.outfit === 'apron' && (
+          <>
+            <path d="M -70 128 Q 0 160 70 128 L -4 126 Z" fill={skin} opacity={0} />
+            <path d="M -62 126 Q 0 168 62 126 L 54 118 Q 0 150 -54 118 Z" fill="#40434c" />
+            {/* apron bib */}
+            <path d="M -84 250 L -58 130 L -44 132 L -50 250 Z M 84 250 L 58 130 L 44 132 L 50 250 Z" fill={sp.accent} stroke={OUT} strokeWidth={2} opacity={0} />
+            <path d="M -96 560 L -92 260 Q -88 236 -52 232 L 52 232 Q 88 236 92 260 L 96 560 Z" fill={sp.accent} stroke={OUT} strokeWidth={3} />
+            <path d="M -52 232 L -66 134 M 52 232 L 66 134" stroke={sp.accent} strokeWidth={14} strokeLinecap="round" />
+            <path d="M -52 232 L -66 134 M 52 232 L 66 134" stroke={OUT} strokeWidth={2} strokeLinecap="round" opacity={0.6} />
+            <rect x={-40} y={340} width={80} height={52} rx={6} fill="#2b2d34" stroke={OUT} strokeWidth={2} />
+            <ellipse cx={-30} cy={312} rx={16} ry={8} fill="#fff" opacity={0.18} />
+            <path d="M -70 300 Q -50 296 -30 308 M 60 400 Q 70 420 62 450" stroke="#6a7c8a" strokeWidth={4} opacity={0.35} fill="none" />
+          </>
+        )}
+        {sp.outfit === 'chef' && (
+          <>
+            <path d="M -62 126 Q 0 168 62 126 L 54 118 Q 0 150 -54 118 Z" fill="#e5e1d9" />
+            <path d="M -6 130 L -50 190 L 0 240 L 50 190 L 6 130 Z" fill={sp.accent} stroke={OUT} strokeWidth={2} />
+            <path d="M -2 240 L -2 560 M 14 240 L 14 560" stroke="#cfcac0" strokeWidth={3} />
+            {[270, 330, 390].map((y) => (
+              <g key={y}>
+                <circle cx={-30} cy={y} r={6} fill="#d2cdc3" stroke="#a49f94" strokeWidth={2} />
+                <circle cx={30} cy={y} r={6} fill="#d2cdc3" stroke="#a49f94" strokeWidth={2} />
+              </g>
+            ))}
+            <path d="M -176 300 Q -100 330 -60 300" stroke="#c9c4ba" strokeWidth={3} fill="none" />
+          </>
+        )}
+        {sp.outfit === 'saree' && (
+          <>
+            {/* blouse neckline */}
+            <path d="M -64 126 Q 0 176 64 126 L 52 120 Q 0 156 -52 120 Z" fill="#cbb892" />
+            {/* saree body + pallu draped across */}
+            <path d="M -190 560 L -184 250 C -120 230 -30 250 40 330 C 90 380 140 420 190 430 L 190 560 Z" fill={sp.top} stroke={OUT} strokeWidth={2.5} />
+            <path d="M -66 126 C -40 200 40 300 150 330 L 190 300 L 190 220 C 150 160 110 136 74 128 C 60 150 30 160 -20 150 Z" fill={sp.top} stroke={OUT} strokeWidth={2.5} />
+            <path d="M -66 128 C -40 204 40 304 150 334" stroke={sp.accent} strokeWidth={9} fill="none" />
+            <path d="M -50 128 C -26 200 46 292 140 322" stroke={shade(sp.top, -0.35)} strokeWidth={3} fill="none" />
+            <path d="M -184 330 C -110 310 -20 330 50 410 C 110 470 150 480 190 484" stroke={sp.accent} strokeWidth={8} fill="none" />
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <path key={i} d={`M ${-170 + i * 52} 560 Q ${-160 + i * 52} 440 ${-150 + i * 52} 340`} stroke="#000" strokeWidth={3} opacity={0.12} fill="none" />
+            ))}
+          </>
+        )}
+      </g>
+      <path d={body} fill="none" stroke={OUT} strokeWidth={3} />
+    </g>
+  );
+};
+export { smooth };
